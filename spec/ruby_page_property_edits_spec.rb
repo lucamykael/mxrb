@@ -93,11 +93,11 @@ RSpec.describe 'Exported Ruby page property edits' do # rubocop:disable Metrics/
       expect(code).to include('autofocus: "Off"')
       File.write(path, code.sub('autofocus: "Off"', 'autofocus: "All"'))
       expect { Mxrb::RubyApp.compile(app, File.join(root, 'built', 'Shop.mpr')) }
-        .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /presentation.*autofocus/)
+        .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /invalid autofocus/)
     end
   end
 
-  it 'refuses an excluded declaration that has no native synchronization instead of ignoring it' do
+  it 'carries an excluded declaration into its native page' do
     Dir.mktmpdir do |root|
       source = File.join(root, 'source', 'Shop.mpr')
       fixture(source)
@@ -106,8 +106,10 @@ RSpec.describe 'Exported Ruby page property edits' do # rubocop:disable Metrics/
       path = File.join(app, 'app/pages/app/home_page.rb')
       code = File.read(path)
       File.write(path, code.sub('mendix_name "App.Home"', "mendix_name \"App.Home\"\n    excluded"))
-      expect { Mxrb::RubyApp.compile(app, File.join(root, 'built', 'Shop.mpr')) }
-        .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /excluded changed/)
+      built = Mxrb::RubyApp.compile(app, File.join(root, 'built', 'Shop.mpr'))
+      Mxrb.open(built) do |project|
+        expect(project.modules.find { _1.name == 'App' }.pages.first.raw_document['Excluded']).to be(true)
+      end
     end
   end
 

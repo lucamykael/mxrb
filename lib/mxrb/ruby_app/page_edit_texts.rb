@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# rubocop:disable Metrics
+
 module Mxrb
   module RubyApp
     # Edits the translation projected into Ruby, retaining other languages and template parameters.
@@ -15,8 +17,33 @@ module Mxrb
       def apply(owner, type, key, before, after, language:) # rubocop:disable Metrics/ParameterLists
         raise ArgumentError, 'text edits require string values' unless before.is_a?(String) && after.is_a?(String)
 
-        text = text_node(owner.fetch(native_field(owner, type, key)), before, after)
+        field = native_field(owner, type, key)
+        initialize_container(owner, field, key, before, language) if owner[field].nil?
+        text = text_node(owner.fetch(field), before, after)
         replace_translation(text, before, after, language)
+      end
+
+      def initialize_container(owner, field, key, before, language)
+        raise ArgumentError, 'text no longer matches the exported Ruby baseline' unless before.empty?
+        raise ArgumentError, 'the project default language is required for an empty text' if language.to_s.empty?
+
+        if key == 'aria_label' && owner['LabelTemplate']
+          label = owner.fetch('LabelTemplate')
+          translations = label.fetch('Template').fetch('Items').grep(Hash)
+          unless translations.all? { _1.fetch('Text').empty? } && label.fetch('Parameters').grep(Hash).empty?
+            raise ArgumentError, 'clear the visible caption before adding an accessibility label'
+          end
+
+          owner['LabelTemplate'] = nil
+        end
+        text = { '$ID' => SecureRandom.uuid, '$Type' => 'Texts$Text', 'Items' => [3] }
+        owner[field] = if field == 'Placeholder'
+                         text
+                       else
+                         { '$ID' => SecureRandom.uuid, '$Type' => 'Forms$ClientTemplate', 'Template' => text,
+                           'Parameters' => [2],
+                           'Fallback' => { '$ID' => SecureRandom.uuid, '$Type' => 'Texts$Text', 'Items' => [3] } }
+                       end
       end
 
       def native_field(owner, type, key)
@@ -73,3 +100,5 @@ module Mxrb
     end
   end
 end
+
+# rubocop:enable Metrics

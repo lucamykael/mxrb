@@ -93,9 +93,25 @@ RSpec.describe Mxrb::RubyApp::PresentationEdits do
       .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /App\.ApplicationLayout: .*size/)
   end
 
-  it 'fails when a declaration is added or removed' do
-    expect { edit_and_compile { %(#{_1}\nMxrb::RubyApp::Presentation.layout "App.Extra" do\nend\n) } }
-      .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /App\.Extra: adding or removing/)
+  it 'adds a layout and an independent snippet, and removes the unused layout after another export' do
+    source, app, file = export_project
+    File.write(file, File.read(file) + <<~RUBY)
+      Mxrb::RubyApp::Presentation.layout "App.Extra" do
+        placeholder "Main", parameter: "Main"
+      end
+      Mxrb::RubyApp::Presentation.snippet "App.Details" do
+        text "Detail", caption: "Reusable"
+      end
+    RUBY
+    built = compile(source, app)
+    expect(documents(built).keys).to include('Extra', 'Details')
+    again = File.join(@directory, 'again')
+    Mxrb::Exporter.new(built, again, mode: :ruby).export!
+    path = File.join(again, 'app/presentation/app.rb')
+    File.write(path, File.read(path).sub(/Mxrb::RubyApp::Presentation.layout "App.Extra" do\n.*?^end\n/m, ''))
+    rebuilt = Mxrb::RubyApp.compile(again, File.join(@directory, 'rebuilt/Shop.mpr'))
+    expect(documents(rebuilt).keys).not_to include('Extra')
+    expect(documents(rebuilt).keys).to include('Details')
   end
 
   it 'fails on a kind it does not apply' do
@@ -116,13 +132,13 @@ RSpec.describe Mxrb::RubyApp::PresentationEdits do
       .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /App\.Thing: editing a layout/)
   end
 
-  it 'fails when a snippet changes its parameters' do
+  it 'rejects parameter edits for a snippet without its native baseline' do
     source, app, file = export_project
     declare_in_both(app, file, 'Mxrb::RubyApp::Presentation.snippet("App.Thing", parameters: []) { text "t" }')
     File.write(file, File.read(file).sub('parameters: []', 'parameters: [{ name: "Order" }]'))
 
     expect { compile(source, app) }
-      .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /App\.Thing: changing parameters/)
+      .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /App\.Thing: the document is not in the model/)
   end
 
   it 'fails when the document is not in the model' do

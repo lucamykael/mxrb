@@ -175,6 +175,10 @@ module Mxrb
         raise SerializationError, "typed Forms export failed for #{name}: #{e.message}"
       end
       @typed_pages = modules.flat_map(&:pages).each_with_object({}) do |page, typed|
+        # Transitional documents may store both representations. The typed
+        # Forms model has only one binding/label, so use the preserving overlay.
+        next if semantic_page_baseline?(page.widgets) && redundant_forms_aliases?(page.raw_document)
+
         typed[page.id] = @forms_codec.decode(page.raw_document)
       rescue Forms::MprCodecError, Pluggable::CodecError, KeyError, TypeError => e
         # Older MXRB releases generated transitional widgets with concise,
@@ -183,6 +187,16 @@ module Mxrb
         next if semantic_page_baseline?(page.widgets)
 
         raise SerializationError, "typed Forms export failed for page #{page.name}: #{e.message}"
+      end
+    end
+
+    def redundant_forms_aliases?(value)
+      case value
+      when Hash
+        (value.key?('AttributePath') && value.key?('AttributeRef')) ||
+          (value.key?('LabelText') && value.key?('LabelTemplate')) || value.values.any? { redundant_forms_aliases?(_1) }
+      when Array then value.any? { redundant_forms_aliases?(_1) }
+      else false
       end
     end
 

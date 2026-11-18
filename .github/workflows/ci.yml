@@ -218,6 +218,14 @@ jobs:
           npm --prefix "${RUNNER_TEMP}/text-popup/ruby/frontend" run build
           bundle exec ruby script/browser_fixture_gate --kind app --source "${RUNNER_TEMP}/text-popup/ruby" \
             --scenario spec/fixtures/frontend_browser/ruby_text_popup_edits_flow.json --output tmp/browser-ci/text-popup
+      - name: Certify edited contracts, shared callers and renamed actions
+        run: |
+          bundle exec ruby bin/mxrb generate spec/fixtures/ruby_page_contract_edits/project.rb "${RUNNER_TEMP}/contract-edits/source/Contracts.mpr"
+          bundle exec ruby bin/mxrb export "${RUNNER_TEMP}/contract-edits/source/Contracts.mpr" "${RUNNER_TEMP}/contract-edits/ruby" --mode ruby
+          npm --prefix "${RUNNER_TEMP}/contract-edits/ruby/frontend" ci
+          npm --prefix "${RUNNER_TEMP}/contract-edits/ruby/frontend" run build
+          bundle exec ruby script/browser_fixture_gate --kind app --source "${RUNNER_TEMP}/contract-edits/ruby" \
+            --scenario spec/fixtures/frontend_browser/ruby_contract_edits_flow.json --output tmp/browser-ci/contract-edits
       - uses: actions/upload-artifact@v4
         if: always()
         with:

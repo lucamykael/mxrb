@@ -99,10 +99,48 @@ RSpec.describe Mxrb::RubyApp::PageEdits do
       expect(differences.join).to include('inner')
     end
 
-    it 'fails rather than losing an edit it cannot apply' do
-      expect do
+    it 'adds a widget through the public Ruby declaration' do
+      differences =
         differences_after(@directory) { _1.sub(/^(\s*)text "message".*$/, "\\0\n\\1text \"added\", caption: \"New\"") }
-      end.to raise_error(described_class::UnsupportedEdit, /App\.Home: .*adds added/)
+      expect(differences.join).to include('added', 'New')
+    end
+
+    it 'renames a widget explicitly and retains its native identity through another export' do
+      source, app, page = export_project(@directory)
+      code = File.read(page).sub(/^  end\nend\n\z/, "    rename_widget 'inner', to: 'renamed'\n  end\nend\n")
+      File.write(page, code)
+      built = Mxrb::RubyApp.compile(app, File.join(@directory, 'built/Shop.mpr'))
+      differences = Mxrb.compare(source, built).differences.map(&:to_s)
+      expect(differences.join).to include('renamed')
+      again = File.join(@directory, 'again')
+      Mxrb::Exporter.new(built, again, mode: :ruby).export!
+      rebuilt = Mxrb::RubyApp.compile(again, File.join(@directory, 'rebuilt/Shop.mpr'))
+      expect(Mxrb.compare(built, rebuilt)).to be_identical
+      find = lambda do |path, name|
+        Mxrb.open(path) do |project|
+          raw = project.modules.find { _1.name == 'App' }.pages.first.raw_document
+          result = nil
+          walk = lambda do |value|
+            if value.is_a?(Hash)
+              result = Mxrb::IO::BsonCodec.extract_id(value['$ID']) if value['Name'] == name
+              value.each_value { walk.call(_1) }
+            elsif value.is_a?(Array)
+              value.each { walk.call(_1) }
+            end
+          end
+          walk.call(raw)
+          result
+        end
+      end
+      expect(find.call(built, 'renamed')).to eq(find.call(source, 'inner'))
+    end
+
+    it 'moves an existing widget to another parent and edits its caption in the same compilation' do
+      differences = differences_after(@directory) do |code|
+        code.sub(/^\s*text "inner", caption: "Inside"\n/, '')
+            .sub(/^(\s*)container "box"/, "\\1text \"inner\", caption: \"Moved\"\n\\1container \"box\"")
+      end
+      expect(differences.join).to include('Moved')
     end
 
     it 'fails when the page declaration is deleted' do
@@ -192,8 +230,9 @@ RSpec.describe Mxrb::RubyApp::PageEdits do
       editing = Mxrb::RubyApp::PortabilityReport.new(app).to_h.fetch(:ruby_page_editing)
       expect(editing.fetch(:scalar_options).fetch('button')).to include('button_style', 'render_type')
       expect(editing.fetch(:text_options).fetch('text_box')).to contain_exactly('placeholder', 'aria_label')
-      expect(editing.fetch(:popup_options)).to contain_exactly('width', 'height', 'resizable')
-      expect(editing.fetch(:unsupported)).to include('adding or renaming widgets')
+      expect(editing.fetch(:popup_options)).to contain_exactly('width', 'height', 'resizable', 'close_action')
+      expect(editing.fetch(:structure)).to include('add', 'move', 'explicit_rename')
+      expect(editing.fetch(:unsupported)).to include('arbitrary widget type replacement')
       expect(editing.fetch(:certification)).to include('not certification of every Ruby edit operation')
     end
   end
@@ -212,9 +251,9 @@ RSpec.describe Mxrb::RubyApp::PageEdits do
         .to eq([[:page_appearance, 'Class', 'a'], [:page_appearance, 'Style', 'b']])
     end
 
-    it 'rejects a change of roles or data source' do
-      expect { changes(snapshot, snapshot(allowed_module_roles: ['App.User'])) }
-        .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /allowed_module_roles/)
+    it 'lists role changes and rejects an unknown page data source' do
+      expect(changes(snapshot, snapshot(allowed_module_roles: ['App.User'])))
+        .to eq([[:roles, [], ['App.User']]])
       expect { changes(snapshot, snapshot(data_source: { 'x' => 1 })) }
         .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /data_source/)
     end
@@ -245,8 +284,8 @@ RSpec.describe Mxrb::RubyApp::PageEdits do
 
       expect(changes(snapshot([widget('a', children: [child])]), snapshot([widget('a')])))
         .to eq([[:remove, 'b']])
-      expect { changes(snapshot([widget('a')]), snapshot([widget('a', children: [child])])) }
-        .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /adds b/)
+      expect(changes(snapshot([widget('a')]), snapshot([widget('a', children: [child])])))
+        .to eq([[:children, { name: 'a', type: 'text' }, ['children'], [], [child]]])
     end
 
     it 'follows widgets nested in plain structures' do

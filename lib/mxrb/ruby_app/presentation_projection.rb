@@ -47,7 +47,7 @@ module Mxrb
 
       def widgets(document)
         page = Model::Page.allocate
-        page.decode(document)
+        page.decode_public(document)
         page.widgets.map { @exporter.send(:widget_manifest, _1) }
       end
 

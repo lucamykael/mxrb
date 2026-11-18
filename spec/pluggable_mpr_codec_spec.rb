@@ -508,4 +508,21 @@ RSpec.describe Mxrb::Pluggable::MprCodec do
     expect { codec.send(:restore_schema_fields!, {}, 'not a hash', {}) }.not_to raise_error
     expect { codec.send(:restore_schema_fields!, [], 'not an array', {}) }.not_to raise_error
   end
+  it 'projects legacy outer bindings and labels into editable widget properties' do
+    codec, definition, registry = codec_for(property('attribute', 'Attribute'))
+    node = Mxrb::Pluggable::Node.new(definition, catalog: registry)
+    document = codec.encode(node)
+    document.merge!(
+      'AttributePath' => 'Sales.Order.Number', 'DisplayAttribute' => 'Sales.Order.Name', 'SelectorType' => 'DropDown',
+      'LabelText' => { '$Type' => 'Texts$Text', 'Items' => [3,
+                                                            { '$Type' => 'Texts$Translation',
+                                                              'LanguageCode' => 'en_US', 'Text' => 'Order' }] }
+    )
+    decoded = codec.decode(document)
+    expect(decoded.object.fetch(:attribute).to_s).to eq('Sales.Order.Number')
+    expect(decoded.object.fetch(:display_attribute).to_s).to eq('Sales.Order.Name')
+    expect(decoded.object.fetch(:selector_type)).to eq('DropDown')
+    expect(decoded.object.fetch(:label).to_s).to eq('Order')
+    expect(decoded.widget_type.object_type.properties.count { _1.key == 'attribute' }).to eq(1)
+  end
 end

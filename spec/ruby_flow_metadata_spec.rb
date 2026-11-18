@@ -80,6 +80,21 @@ RSpec.describe Mxrb::RubyApp::FlowMetadata do # rubocop:disable Metrics/BlockLen
     end
   end
 
+  it 'replaces the native return type when the edited body changes its contract' do
+    source, root = export_flows
+    file = service_files(root).find { File.read(_1).include?("'before'") }
+    code = File.read(file)
+    expect(code).to include('return_type(:string)', 'return_value "\'before\'"')
+    File.write(file, code.sub('return_type(:string)', 'return_type(:integer)').sub("\"'before'\"", '"7"'))
+    compiled = Mxrb::RubyApp.compile(root, File.join(@directory, 'ChangedType.mpr'))
+    original = flow_documents(source).values.find { _1['$Type'] == 'Microflows$Microflow' }
+    rebuilt = flow_documents(compiled).values.find { _1['$Type'] == 'Microflows$Microflow' }
+    expect(rebuilt.dig('MicroflowReturnType', '$Type')).to eq('DataTypes$IntegerType')
+    expect(rebuilt.dig('MicroflowReturnType', '$ID')).not_to eq(original.dig('MicroflowReturnType', '$ID'))
+    expect(rebuilt.dig('ObjectCollection', 'Objects').grep(Hash).find { _1['$Type'] == 'Microflows$EndEvent' })
+      .to include('ReturnValue' => '7')
+  end
+
   it 'fails explicitly when an existing service loses its metadata baseline' do
     _source, root = export_flows
     File.delete(metadata_path(root))

@@ -38,14 +38,19 @@ module Mxrb
 
       private
 
-      def ruby_page_editing
+      def ruby_page_editing # rubocop:disable Metrics/MethodLength
         {
           scope: 'existing exported pages with a native baseline; fields must exist in the source Mendix version',
           scalar_options: PageEditProperties::CONTRACTS.transform_values { _1.last.keys },
           text_options: PageEditTexts::TYPES.to_h { [_1, PageEditTexts::FIELDS.keys] },
           popup_options: PageEditContracts::POPUP_FIELDS.keys,
-          unsupported: ['adding or renaming widgets', 'bindings, data sources and events',
-                        'roles, parameters, variables, popup mode/close action, autofocus and exclusion'],
+          bindings: %w[attribute source_variable events data_view_source snippet arguments
+                       pluggable_properties parameters],
+          structure: %w[add remove reorder move explicit_rename],
+          localized_texts: PageEditTranslations::FIELDS.keys + ['title_translations'],
+          page_contracts: %w[roles parameters variables autofocus excluded popup selected_layout],
+          unsupported: ['arbitrary widget type replacement', 'native slots or fields absent from the source version',
+                        'removing referenced presentation resources or contract values'],
           certification: 'Capability contract only; native status is not certification of every Ruby edit operation'
         }
       end

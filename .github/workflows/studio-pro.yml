@@ -13,6 +13,7 @@ on:
       - 'spec/fixtures/persistent_page_drafts/**'
       - 'spec/fixtures/frontend_browser/marketplace_chart*'
       - 'spec/fixtures/ruby_page_contracts/**'
+      - 'spec/fixtures/ruby_page_contract_edits/**'
       - 'spec/fixtures/ruby_frontend_core_widgets/**'
       - 'lib/mxrb/writer*'
       - 'lib/mxrb/writer/**'

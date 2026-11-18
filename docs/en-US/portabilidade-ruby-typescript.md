@@ -1038,3 +1038,9 @@ Official references:
 
 - <https://docs.mendix.com/apidocs-mxsdk/apidocs/pluggable-widgets/>
 - <https://www.npmjs.com/package/@mendix/generator-widget>
+
+### Reversible editing of exported pages
+
+Compilation synchronizes attribute bindings, DataView sources, actions and arguments, page parameters and variables, roles, and popup properties. Adding and moving widgets uses recognized native slots. To preserve identity when renaming, call `App::HomePage.rename_widget("Old", to: "New")` after configuration. Layouts and snippets can be created or removed; outstanding references prevent removal. Update callers together with parameter names.
+
+Secondary translations are explicit in `title_translations`, `caption_translations`, `placeholder_translations`, and `aria_label_translations`; the primary text remains in its original field. Marketplace properties use the embedded schema while preserving the rest of the widget. These are editing contracts, not universal certification: the [editability plan and evidence](../planning/ruby-editability.pt-BR.md) describe limitations and native validation.

@@ -10,6 +10,7 @@ require_relative '../lib/mxrb'
 module StudioProBatch
   FIXTURES = {
     'contracts' => 'ruby_page_contracts/project.rb',
+    'contract-edits' => 'ruby_page_contract_edits/project.rb',
     'presentation' => 'native_presentation_widgets/project.rb',
     'core-widgets' => 'ruby_frontend_core_widgets/project.rb',
     'validation' => 'native_validation_rules/project.rb',

@@ -29,7 +29,7 @@ module Mxrb
 
         def page_source(namespace, class_name, qualified, id, title, widgets,
                         appearance_class:, appearance_style:, data_source:, allowed_roles: [], presentation: {},
-                        excluded: false)
+                        excluded: false, title_translations: {})
           widget_source = PluggableProperties.with_page(id) { runtime_widget_dsl_source(widgets, 6) }
           data_source_expression = PageDataSources.configuration_expression(data_source) || data_source.inspect
           <<~RUBY
@@ -39,7 +39,7 @@ module Mxrb
               class #{class_name} < Mxrb::RubyApp::Page
                 mendix_name #{qualified.inspect}#{"\n    excluded" if excluded}
                 configure(
-                  title: #{title.inspect},
+                  title: #{title.inspect},#{"\n      title_translations: #{title_translations.inspect}," unless title_translations.empty?}
                   allowed_roles: #{allowed_roles.map(&:to_s).inspect},
                   appearance_class: #{appearance_class.inspect},
                   appearance_style: #{appearance_style.inspect},
@@ -255,7 +255,8 @@ module Mxrb
                 radio_button_group reference_selector].include?(type)
             allowed += Forms::InputPresentation::OPTION_KEYS.map(&:to_s)
           end
-          return false unless allowed && (options.keys.map(&:to_s) - allowed - %w[design]).empty?
+          translations = %w[caption_translations placeholder_translations aria_label_translations]
+          return false unless allowed && (options.keys.map(&:to_s) - allowed - ['design'] - translations).empty?
           return false unless (DSL_SINK_REQUIRED_OPTIONS.fetch(type, []) - options.keys.map(&:to_s)).empty?
           return false if !DSL_SINK_BLOCK_METHODS.include?(type) && widget_block?(widget)
           return false unless runtime_dsl_sink_regions_supported?(type, widget)

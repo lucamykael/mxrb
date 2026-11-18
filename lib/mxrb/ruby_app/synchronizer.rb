@@ -46,6 +46,7 @@ module Mxrb
         prune_enumerations(project)
         synchronize_page_edits(project)
         synchronize_native_documents(project)
+        PresentationReferences.validate!(project, @presentation_contract_changes || [])
         synchronize_scheduled_events(project)
         @source_identities.reconcile!(project)
         finalize_studio_schema!(project)

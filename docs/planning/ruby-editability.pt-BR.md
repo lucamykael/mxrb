@@ -99,8 +99,8 @@ um texto sem traduções, uma tradução é criada no idioma padrão do projeto.
 Referências como `{1}` precisam permanecer presentes no texto parametrizado.
 
 Em popups existentes, `width`, `height` e `resizable` passam a ser editáveis.
-Modo, ação de fechamento, parâmetros, variáveis, acesso e autofocus continuam
-guardados. Dimensões devem ser inteiros não negativos representáveis no campo
+O lote seguinte acrescenta ação de fechamento, parâmetros, variáveis, acesso e
+autofocus. Mudanças de modo precisam concordar com o layout selecionado. Dimensões devem ser inteiros não negativos representáveis no campo
 nativo; a disposição final também depende do layout e do tema.
 
 A prova começa com uma reconstrução sem edições. Ela detectou dois casos de
@@ -148,14 +148,51 @@ mesmos 21 avisos da fixture Blank.
 |---|---|---|---|
 | EDIT-001 | P0 | Detectar alterações de contrato de página ignoradas | Implementado: alterações não suportadas em parâmetros, variáveis, popup, autofocus e exclusão falham explicitamente. |
 | EDIT-002 | P1 | Sincronizar propriedades escalares já exportadas | 33 campos reais aprovados na comparação integral; 15 ensaios isolados também cobrem reexportação. A certificação nativa é registrada separadamente. |
-| EDIT-003 | P1 | Alterar bindings, fontes de dados e ações de widgets | `PageEdits` ainda recusa essas mudanças; exigir edição isolada, execução da ação e comparação integral. |
-| EDIT-004 | P1 | Adicionar, mover e renomear widgets em páginas existentes | A inclusão é recusada; remoção/reordenação têm suporte limitado à estrutura que o sincronizador encontra. Exigir testes de parent, listas e campos singulares, identidades e referências. |
-| EDIT-005 | P1 | Editar parâmetros, variáveis, popup e acesso à página | Parcial: largura, altura e redimensionamento de popup existente são editáveis. Modo, fechamento, parâmetros, variáveis e acesso continuam pendentes. |
-| EDIT-006 | P1 | Criar/remover layouts e snippets; mudar seus parâmetros | `PresentationEdits` recusa essas operações. Exigir atualização de chamadas e referências, além do documento. |
-| EDIT-007 | P1 | Editar propriedades e eventos de widgets Marketplace | Validar por pacote e schema fixados; exibir a distinção entre declaração pública, preservação e comportamento realmente testado. |
-| EDIT-008 | P2 | Editar placeholder, acessibilidade, traduções e textos parametrizados | Parcial: placeholder e aria_label de inputs de texto, incluindo contêiner vazio, preservam outras traduções e parâmetros. Edição explícita por idioma e alteração de parâmetros continuam pendentes. |
+| EDIT-003 | P1 | Alterar bindings, fontes de dados e ações de widgets | Implementado para atributos, DataView, variáveis, chamadas e argumentos. Testes de edição, preservação e segunda conversão; certificação nativa limitada aos cenários executados. |
+| EDIT-004 | P1 | Adicionar, mover e renomear widgets em páginas existentes | Implementado nos slots reconhecidos; renomeação explícita atualiza referências de widget. Listas, campos singulares e identidades têm regressões. Substituição arbitrária de tipo permanece recusada. |
+| EDIT-005 | P1 | Editar parâmetros, variáveis, popup e acesso à página | Implementado; chamadas devem acompanhar alterações de nomes. Referências são verificadas após sincronizar páginas e recursos compartilhados. Fixture pública exercita contratos editados e segunda conversão. |
+| EDIT-006 | P1 | Criar/remover layouts e snippets; mudar seus parâmetros | Implementado com rejeição de remoções ainda referenciadas ou com units filhas. Criação e chamadas entram na matriz nativa pela fixture de contratos editados; outras versões ainda exigem prova específica. |
+| EDIT-007 | P1 | Editar propriedades e eventos de widgets Marketplace | Patch de propriedades pelo schema embutido implementado; preserva definições e propriedades não alteradas. A certificação continua por pacote, tipo de valor e operação. |
+| EDIT-008 | P2 | Editar placeholder, acessibilidade, traduções e textos parametrizados | Implementadas traduções secundárias explícitas, parâmetros de caption e criação de contêiner de acessibilidade suportado. Formatação nativa não editada permanece preservada. |
 | EDIT-009 | P1 | Inventário do projeto de uso real | Auditar também domínio, associações, regras, microflows/nanoflows, navegação e integrações. Esses grupos não foram certificados por esta auditoria de apresentação. |
 
 Nenhum item pendente desta tabela é contado como concluído por um round-trip
 sem edição. As próximas operações devem ganhar casos que falhem antes da
 correção e comparem o resultado com uma expectativa nativa independente.
+
+## Contratos, referências e recursos compartilhados
+
+A fixture `spec/fixtures/ruby_page_contract_edits/project.rb` parte do projeto
+público de contratos, exporta Ruby e edita os arquivos da aplicação. Ela altera
+nomes e referências de parâmetros e variáveis, acrescenta um snippet chamado
+por uma página e um layout, e renomeia um botão explicitamente. O lote Windows
+compila esse modelo editado e uma segunda reconstrução dele. O [registro público](../evidence/ruby-contract-edits-2026-11-18.json) separa checker, pacote e execução; a execução desta fixture no Runtime Mendix ainda não foi certificada. No aplicativo Ruby, o cenário `ruby_contract_edits_flow.json` verifica a abertura pelo snippet, a edição da variável, sua passagem ao popup seguinte, o fechamento dos dois popups e a ação renomeada, sem erros de console.
+
+`Page.rename_widget("Old", to: "New")`, chamada após `configure`, declara a
+intenção de renomear. Alterar somente o nome no corpo do widget continua sendo
+remoção/inclusão, sem promessa de preservar sua identidade. Referências de
+widget, listen source e ação de fechamento acompanham a renomeação explícita.
+
+`title_translations`, `caption_translations`, `placeholder_translations` e
+`aria_label_translations` representam idiomas secundários. A primeira tradução
+continua no título ou texto principal. As opções secundárias rejeitam mudanças
+no idioma principal e baselines divergentes. Criar um rótulo de acessibilidade
+em um input exige limpar sua legenda visual; um contêiner de legenda vazio é
+removido para satisfazer a regra nativa que impede ambos simultaneamente.
+
+As regressões de contratos incluem a atualização coordenada de um chamador em
+snippet, remoção de variável sem uso e recusa de referências pendentes. A nova
+fixture não certifica todos os widgets, versões ou fluxos de negócio. Regras
+semânticas adicionais do Studio Pro continuam sendo verificadas pelo checker e
+pelo MxBuild, separadamente da comparação estrutural.
+
+### Alteração de valores em flows
+
+Uma mudança isolada de mensagem também deve manter o diagrama. A regressão
+`ruby_flow_edit_preservation_spec.rb` usa ordem de armazenamento diferente da
+ordem de execução, curvas personalizadas e casos vazios legados. Depois da
+edição Ruby, ela compara o documento inteiro, incluindo identidades, e repete
+a exportação. A sincronização preserva a ordem quando os membros do grafo são
+os mesmos, reconhece a equivalência entre caso vazio e `NoCase` e mantém
+metadados não declarados. Alterações de estrutura continuam exigindo validação
+própria; esta prova cobre mudanças de valores em um grafo existente.

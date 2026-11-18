@@ -244,8 +244,9 @@ module Mxrb
         def synchronize_page_edits(project)
           return if File.exist?(File.join(@root, '.mxrb', 'preserve_native_pages'))
 
-          PageEdits.new(project, @manifest).apply!
-          PresentationEdits.new(project, @manifest).apply!
+          @presentation_contract_changes = []
+          PageEdits.new(project, @manifest).apply!(deferred_references: @presentation_contract_changes)
+          PresentationEdits.new(project, @manifest).apply!(deferred_references: @presentation_contract_changes)
         end
 
         def synchronize_native_documents(project)

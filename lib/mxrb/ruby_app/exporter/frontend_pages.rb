@@ -22,6 +22,12 @@ module Mxrb
             owner.presentation_documents.map { ["#{owner.name}.#{_1[:name]}", _1[:doc]] }
           end.to_h
           contract = PresentationContracts.page(page.raw_document, layouts:)
+          translations = Array(page.raw_document.dig('Title', 'Items')).grep(Hash).drop(1)
+                                                                       .to_h do
+            [
+              _1.fetch('LanguageCode'), _1.fetch('Text')
+            ]
+          end
           write(
             relative,
             page_source(namespace, class_name, qualified, page.id, page.title, widgets,
@@ -29,7 +35,8 @@ module Mxrb
                         appearance_style: page.appearance_style,
                         allowed_roles: page.allowed_module_roles,
                         data_source: page.data_source, presentation: contract,
-                        excluded: page.raw_document['Excluded'] == true)
+                        excluded: page.raw_document['Excluded'] == true,
+                        title_translations: translations)
           )
           add_coverage(page.id, qualified, 'page', relative, 'native_projection_source_preserved')
           manifest = {

@@ -60,10 +60,12 @@ module Mxrb
         Registry.register(:presentation, name.to_s, { kind: 'icon', path:, character: })
       end
 
-      def self.layout(name, &block)
+      def self.layout(name, mode: nil, &block)
         tree = Page::WidgetTree.new
         PluggableProperties.with_page(name) { tree.instance_eval(&block) } if block
-        Registry.register(:presentation, name.to_s, { kind: 'layout', widgets: tree.widgets })
+        resource = { kind: 'layout', widgets: tree.widgets }
+        resource[:mode] = mode.to_s if mode
+        Registry.register(:presentation, name.to_s, resource)
       end
 
       # Native Ruby pages bind their content to the same Main layout slot as
