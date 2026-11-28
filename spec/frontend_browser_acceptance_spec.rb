@@ -193,6 +193,25 @@ RSpec.describe MxrbFrontendBrowserAcceptance::Browser do
 end
 
 RSpec.describe MxrbFrontendBrowserAcceptance::ChromiumTransport do
+  it 'finishes cleanup when Chromium removes a transient file during traversal' do
+    Dir.mktmpdir do |root|
+      profile = File.join(root, 'browser-profile')
+      FileUtils.mkdir_p(profile)
+      transport = described_class.allocate
+      transport.instance_variable_set(:@profile, profile)
+      attempts = 0
+      allow(transport).to receive(:sleep)
+      allow(FileUtils).to receive(:remove_entry_secure).and_wrap_original do |original, path|
+        attempts += 1
+        raise Errno::ENOENT, 'transient Chromium state file' if attempts == 1
+
+        original.call(path)
+      end
+      transport.send(:remove_profile)
+      expect(File).not_to exist(profile)
+    end
+  end
+
   it 'reads a 127-byte payload without interpreting its length twice' do
     transport = described_class.allocate
     payload = 'x' * 127

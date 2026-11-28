@@ -69,7 +69,8 @@ jobs:
             ['chart-interactions', 'frontend_browser/marketplace_chart_interactions_native.ts'],
             ['chart-captions', 'frontend_browser/marketplace_chart_captions_native.ts'],
             ['chart-custom', 'frontend_browser/marketplace_chart_custom_native.ts'],
-            ['page-drafts', 'persistent_page_drafts/scenario.ts']
+            ['page-drafts', 'persistent_page_drafts/scenario.ts'],
+            ['contract-edits', 'ruby_page_contract_edits/scenario.ts']
           ]) {
             writeFileSync(`${output}/${name}.js`, stripTypeScriptTypes(
               readFileSync(`spec/fixtures/${fixture}`, 'utf8')));
@@ -149,6 +150,21 @@ jobs:
             }
           }
           if ($failed) { throw 'Native validation/compatibility acceptance failed; inspect evidence reports' }
+      - name: Exercise edited Ruby page contracts against native Runtime
+        shell: powershell
+        run: |
+          $failed = $false
+          foreach ($variant in @('source', 'roundtrip')) {
+            $label = "contract-edits-$variant"
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./script/studio_pro_runtime.ps1 `
+              -Package "$env:RUNNER_TEMP/native-batch/results/$label/$label.mda" `
+              -ToolRoot "$env:RUNNER_TEMP/mxbuild" -JavaHome "$env:JAVA_HOME" `
+              -EvidenceDirectory "$env:RUNNER_TEMP/native-batch/results/runtime-$label" `
+              -ScenarioPath "$env:RUNNER_TEMP/native-batch/scenarios/contract-edits.js" `
+              -PageReadySelector '.mx-name-RunNotify'
+            if ($LASTEXITCODE -ne 0) { $failed = $true }
+          }
+          if ($failed) { throw 'Edited page contracts failed in native Runtime; inspect both reports' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

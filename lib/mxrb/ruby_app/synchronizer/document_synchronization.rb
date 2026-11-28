@@ -254,7 +254,7 @@ module Mxrb
           pages = if File.exist?(File.join(@root, '.mxrb', 'preserve_native_pages'))
                     []
                   else
-                    Registry.all(:page).values.select(&:native_definition)
+                    Registry.all(:page).values.select { _1.native_definition || _1.navigation_definition }
                   end
           modules = (services + pages).group_by { module_name(_1.mendix_name) }
           writer = Writer.new(@target, version: project.mendix_version, modules: [])
@@ -263,7 +263,7 @@ module Mxrb
             module_pages = implementations.grep(Class).select { _1 <= Page }
             writer.synchronize_ruby_documents!(
               project.mpr, module_name: name,
-                           pages: module_pages.map(&:native_definition),
+                           pages: module_pages.filter_map(&:native_definition),
                            microflows: module_services.select { _1.native_kind == :microflow }
                                                       .map(&:native_definition),
                            nanoflows: module_services.select { _1.native_kind == :nanoflow }

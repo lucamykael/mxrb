@@ -154,7 +154,7 @@ mesmos 21 avisos da fixture Blank.
 | EDIT-006 | P1 | Criar/remover layouts e snippets; mudar seus parâmetros | Implementado com rejeição de remoções ainda referenciadas ou com units filhas. Criação e chamadas entram na matriz nativa pela fixture de contratos editados; outras versões ainda exigem prova específica. |
 | EDIT-007 | P1 | Editar propriedades e eventos de widgets Marketplace | Patch de propriedades pelo schema embutido implementado; preserva definições e propriedades não alteradas. A certificação continua por pacote, tipo de valor e operação. |
 | EDIT-008 | P2 | Editar placeholder, acessibilidade, traduções e textos parametrizados | Implementadas traduções secundárias explícitas, parâmetros de caption e criação de contêiner de acessibilidade suportado. Formatação nativa não editada permanece preservada. |
-| EDIT-009 | P1 | Inventário do projeto de uso real | Auditar também domínio, associações, regras, microflows/nanoflows, navegação e integrações. Esses grupos não foram certificados por esta auditoria de apresentação. |
+| EDIT-009 | P1 | Inventário do projeto de uso real | Inventário revisado em 28/11/2026, com distinção entre declaração pública, preservação e execução. As provas públicas abaixo acrescentam domínio, associação, regra, microflow, nanoflow e navegação; integrações continuam dependentes de contratos e cenários próprios. |
 
 Nenhum item pendente desta tabela é contado como concluído por um round-trip
 sem edição. As próximas operações devem ganhar casos que falhem antes da
@@ -165,8 +165,8 @@ correção e comparem o resultado com uma expectativa nativa independente.
 A fixture `spec/fixtures/ruby_page_contract_edits/project.rb` parte do projeto
 público de contratos, exporta Ruby e edita os arquivos da aplicação. Ela altera
 nomes e referências de parâmetros e variáveis, acrescenta um snippet chamado
-por uma página e um layout, e renomeia um botão explicitamente. O lote Windows
-compila esse modelo editado e uma segunda reconstrução dele. O [registro público](../evidence/ruby-contract-edits-2026-11-18.json) separa checker, pacote e execução; a execução desta fixture no Runtime Mendix ainda não foi certificada. No aplicativo Ruby, o cenário `ruby_contract_edits_flow.json` verifica a abertura pelo snippet, a edição da variável, sua passagem ao popup seguinte, o fechamento dos dois popups e a ação renomeada, sem erros de console.
+por uma página e um layout, e renomeia um botão explicitamente. A matriz Windows
+inclui esse modelo editado e uma segunda reconstrução dele. O [registro público](../evidence/ruby-contract-edits-2026-11-18.json) separa checker, pacote e execução; a execução desta fixture passou no Runtime Mendix 11.12.1 em Linux em 28/11/2026, incluindo o chamador em snippet, a variável editada, o popup filho, o fechamento dos dois popups e a ação renomeada, sem erros de console. O workflow Windows foi ampliado para repetir esse cenário no modelo editado e na segunda reconstrução; sua execução remota permanece pendente. No aplicativo Ruby, o cenário `ruby_contract_edits_flow.json` verifica a abertura pelo snippet, a edição da variável, sua passagem ao popup seguinte, o fechamento dos dois popups e a ação renomeada, sem erros de console.
 
 `Page.rename_widget("Old", to: "New")`, chamada após `configure`, declara a
 intenção de renomear. Alterar somente o nome no corpo do widget continua sendo
@@ -196,3 +196,39 @@ a exportação. A sincronização preserva a ordem quando os membros do grafo s�
 os mesmos, reconhece a equivalência entre caso vazio e `NoCase` e mantém
 metadados não declarados. Alterações de estrutura continuam exigindo validação
 própria; esta prova cobre mudanças de valores em um grafo existente.
+
+
+## Auditoria além da apresentação — 28/11/2026
+
+O inventário foi reconciliado com as declarações exportadas e os sincronizadores.
+Seus resultados descrevem a superfície de edição; não convertem preservação ou
+inventário em certificação de comportamento. Dados e relatórios de projetos
+privados permanecem locais.
+
+| Grupo | Superfície auditada | Prova pública desta continuação |
+|---|---|---|
+| Domínio | Classes `Record`, atributos, índices, validações e acesso | Alteração do comprimento de um atributo, com comparação integral e segunda conversão. |
+| Associações | Declarações `association` dos modelos | Mudança de armazenamento de coluna para tabela, com comparação integral e segunda conversão. |
+| Regras | Serviços com `flow :rule` | Mudança do retorno booleano, mantendo o restante do documento. |
+| Microflows | Serviços com `flow :microflow` | Edição da mensagem e comparação integral do modelo reconstruído. |
+| Nanoflows | Serviços com `flow :nanoflow` | Edição da mensagem, além da regressão existente de geometria e identidades. |
+| Navegação | `Page.navigation` e DSL do projeto Mendix | Página inicial e item de menu declarados em uma página exportada, sem reescrever seus widgets. |
+| Integrações | Contratos Mendix, rotas Ruby e adaptadores explícitos | Inventariado; chamadas externas e mudanças de contrato não são certificadas pelos testes desta continuação. |
+
+`spec/ruby_nonpresentation_edits_spec.rb` modifica somente as declarações públicas
+Ruby nos seis cenários. Os cinco primeiros usam expectativas nativas editadas
+independentemente e comparam o modelo inteiro. A prova de navegação confere o
+destino, o item de menu, a preservação integral das páginas e a segunda conversão.
+Ela reproduziu uma falha: páginas exportadas com `configure` eram ignoradas pelo
+sincronizador de navegação porque não tinham um bloco `native`. A seleção agora
+considera a declaração de navegação e envia somente páginas com definição nativa
+para a reconstrução de widgets.
+
+A ampliação da certificação continua necessária para alterações estruturais mais
+amplas, execução de regras e fluxos de negócio editados, chamadas externas,
+combinações de propriedades/eventos Marketplace e criação de layouts em versões
+legadas. Os testes acima não alegam cobertura universal dessas operações.
+
+A validação local desta continuação passou com 3.358 exemplos, zero falhas e
+100% de cobertura de linhas e branches. O CI remoto e a execução Windows do
+novo cenário ainda não foram realizados.

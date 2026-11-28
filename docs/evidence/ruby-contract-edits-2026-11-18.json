@@ -122,11 +122,40 @@
       "deprecations": 0
     }
   ],
-  "native_runtime": "not_run_for_this_public_fixture",
+  "native_runtime": {
+    "date": "2026-11-28",
+    "platform": "Linux",
+    "mendix_version": "11.12.1",
+    "scenario": "spec/fixtures/ruby_page_contract_edits/scenario.ts",
+    "package_sha256": "faa444818600994ebf3505a887722d900fae9b107bb5ebaa46dc1be805b0797a",
+    "status": "passed",
+    "steps": [
+      "renamed widget",
+      "renamed parameter from snippet",
+      "edited variable passed to child",
+      "both popups closed",
+      "renamed microflow action"
+    ],
+    "console_errors": [],
+    "second_conversion": {
+      "structurally_identical": true,
+      "package_sha256": "560affb1a40c0da498df8453a698b16955e42a64caea457df7999aff10388dca",
+      "status": "passed",
+      "steps": [
+        "renamed widget",
+        "renamed parameter from snippet",
+        "edited variable passed to child",
+        "both popups closed",
+        "renamed microflow action"
+      ],
+      "console_errors": []
+    }
+  },
   "remote_ci": "pending",
   "ruby_browser": {
     "scenario": "spec/fixtures/frontend_browser/ruby_contract_edits_flow.json",
     "passed": true,
-    "console_errors": []
+    "console_errors": [],
+    "date": "2026-11-28"
   }
 }

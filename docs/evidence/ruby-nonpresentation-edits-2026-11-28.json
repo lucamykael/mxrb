@@ -1,0 +1,57 @@
+{
+  "date": "2026-11-28",
+  "scope": "Public Ruby edits outside presentation; structural certification for the listed operations only",
+  "spec": "spec/ruby_nonpresentation_edits_spec.rb",
+  "operations": [
+    {
+      "operation": "attribute string length",
+      "exact_expected_model": true,
+      "second_conversion_identical": true
+    },
+    {
+      "operation": "association storage Column to Table",
+      "exact_expected_model": true,
+      "second_conversion_identical": true
+    },
+    {
+      "operation": "rule boolean return",
+      "exact_expected_model": true,
+      "second_conversion_identical": true
+    },
+    {
+      "operation": "microflow message",
+      "exact_expected_model": true,
+      "second_conversion_identical": true
+    },
+    {
+      "operation": "nanoflow message",
+      "exact_expected_model": true,
+      "second_conversion_identical": true
+    },
+    {
+      "operation": "navigation on an exported page",
+      "home_page_verified": true,
+      "menu_item_verified": true,
+      "page_documents_unchanged": true,
+      "second_conversion_identical": true,
+      "before_fix": "home page declaration silently ignored",
+      "after_fix": "passed"
+    }
+  ],
+  "native_runtime": "not_run_for_these_nonpresentation_operations",
+  "external_connections_tested": false,
+  "validation": {
+    "suite_examples": 3358,
+    "suite_failures": 0,
+    "seed": 50644,
+    "line_coverage": {
+      "covered": 53092,
+      "total": 53092
+    },
+    "branch_coverage": {
+      "covered": 23472,
+      "total": 23472
+    },
+    "java_major": 21
+  }
+}
