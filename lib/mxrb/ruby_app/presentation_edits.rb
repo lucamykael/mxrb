@@ -130,6 +130,10 @@ module Mxrb
                 'ExportLevel' => 'Hidden' }
         if kind == 'snippet'
           raw.merge!('Type' => 'Web', 'Widgets' => [2, *widgets], 'Parameters' => [3], 'Variables' => [3])
+          if writer.send(:oldest_layout_contract?)
+            raw.delete('Widgets')
+            raw['Widget'] = writer.send(:legacy_single_widget, widgets)
+          end
           %w[parameters variables].each do |key|
             PageEditContracts.collection(raw, key, [], PageEdits.comparable(resource.fetch(key.to_sym, [])))
           end
@@ -138,6 +142,7 @@ module Mxrb
                        '$ID' => SecureRandom.uuid, '$Type' => 'Forms$WebLayoutContent',
                        'LayoutType' => layout_mode(resource[:mode]), 'LayoutCall' => nil, 'Widgets' => [2, *widgets]
                      })
+          raw = writer.send(:legacy_layout_doc, raw, module_name:) if writer.send(:legacy_layout?)
         end
         @project.mpr.insert_unit(container_uuid: mod.id, containment_name: 'Documents', contents_doc: raw)
       end

@@ -14,6 +14,8 @@ on:
       - 'spec/fixtures/frontend_browser/marketplace_chart*'
       - 'spec/fixtures/ruby_page_contracts/**'
       - 'spec/fixtures/ruby_page_contract_edits/**'
+      - 'spec/fixtures/ruby_business_edits/**'
+      - 'spec/fixtures/ruby_marketplace_edits/**'
       - 'spec/fixtures/ruby_frontend_core_widgets/**'
       - 'lib/mxrb/writer*'
       - 'lib/mxrb/writer/**'
@@ -70,7 +72,9 @@ jobs:
             ['chart-captions', 'frontend_browser/marketplace_chart_captions_native.ts'],
             ['chart-custom', 'frontend_browser/marketplace_chart_custom_native.ts'],
             ['page-drafts', 'persistent_page_drafts/scenario.ts'],
-            ['contract-edits', 'ruby_page_contract_edits/scenario.ts']
+            ['contract-edits', 'ruby_page_contract_edits/scenario.ts'],
+            ['business-edits', 'ruby_business_edits/scenario.ts'],
+            ['marketplace-edits', 'ruby_marketplace_edits/scenario.ts']
           ]) {
             writeFileSync(`${output}/${name}.js`, stripTypeScriptTypes(
               readFileSync(`spec/fixtures/${fixture}`, 'utf8')));
@@ -165,6 +169,12 @@ jobs:
             if ($LASTEXITCODE -ne 0) { $failed = $true }
           }
           if ($failed) { throw 'Edited page contracts failed in native Runtime; inspect both reports' }
+      - name: Exercise edited business and Marketplace contracts
+        shell: powershell
+        run: >-
+          ./script/studio_pro_editability.ps1
+          -BatchDirectory "$env:RUNNER_TEMP/native-batch"
+          -ToolRoot "$env:RUNNER_TEMP/mxbuild" -JavaHome "$env:JAVA_HOME"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

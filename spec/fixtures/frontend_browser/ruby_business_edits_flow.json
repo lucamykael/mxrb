@@ -1,0 +1,21 @@
+{
+  "name": "ruby-edited-business-navigation-and-nanoflow",
+  "authentication": false,
+  "pages": [
+    {
+      "name": "edited-client",
+      "path": "/",
+      "steps": [
+        {
+          "wait_for_text": "Edited business home"
+        },
+        {
+          "click_text": "Run edited client"
+        },
+        {
+          "wait_for_text": "Edited client message"
+        }
+      ]
+    }
+  ]
+}

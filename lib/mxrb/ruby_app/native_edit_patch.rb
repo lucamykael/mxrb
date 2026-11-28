@@ -14,8 +14,12 @@ module Mxrb
       def apply(current, before, after, path: '$')
         return current if comparable(before) == comparable(after)
 
-        if [current, before, after].all?(Hash) &&
-           current['$Type'] == before['$Type'] && before['$Type'] == after['$Type']
+        if stable_collection?(current, before, after)
+          current.each_index.map do |index|
+            apply(current[index], before[index], after[index], path: "#{path}[#{index}]")
+          end
+        elsif [current, before, after].all?(Hash) &&
+              current['$Type'] == before['$Type'] && before['$Type'] == after['$Type']
           (before.keys | after.keys).each do |key|
             next if key == '$ID' || comparable(before[key]) == comparable(after[key])
 
@@ -39,6 +43,18 @@ module Mxrb
             codec.preserve_storage_identities!(replacement, current)
           end
         end
+      end
+
+      # Embedded property objects retain their identities while their values change.
+      # Patch those members individually so unedited, unprojected fields survive.
+      # Insertions, removals and reordering still use whole-collection reconciliation.
+      def stable_collection?(*values)
+        return false unless values.all?(Array) && values.map(&:length).uniq.one?
+
+        signatures = values.map do |items|
+          items.map { |item| item.is_a?(Hash) && item['$ID'] ? [item['$Type'], item['$ID']] : item }
+        end
+        signatures.uniq.one?
       end
 
       def assert_baseline!(current, before, path)

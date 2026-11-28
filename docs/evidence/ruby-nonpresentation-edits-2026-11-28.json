@@ -53,5 +53,6 @@
       "total": 23472
     },
     "java_major": 21
-  }
+  },
+  "behavioral_followup_evidence": "ruby-editability-local-2026-11-28.json"
 }

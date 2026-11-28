@@ -45,6 +45,21 @@ RSpec.describe 'Native page edit adapters' do # rubocop:disable Metrics/BlockLen
     expect(result.drop(1).map { _1['$ID'] }).to eq(before.drop(1).reverse.map { _1['$ID'] })
   end
 
+  it 'patches stable object collections without dropping opaque fields or accepting stale edited values' do
+    before = [2, native('CustomWidgets$WidgetObject', Value: 'before', Unprojected: 'default')]
+    current = Marshal.load(Marshal.dump(before))
+    current.last['Unprojected'] = 'native value'
+    current.last['Opaque'] = { 'Keep' => true }
+    after = Marshal.load(Marshal.dump(before))
+    after.last['Value'] = 'after'
+    expected = Marshal.load(Marshal.dump(current))
+    expected.last['Value'] = 'after'
+    expect(patch.apply(current, before, after)).to eq(expected)
+    expect { patch.apply(current, before, after) }.to raise_error(ArgumentError, /baseline/)
+    expect(patch.stable_collection?([{}], [{}], [{}])).to be(true)
+    expect(patch.stable_collection?([2], [2], [2, {}])).to be(false)
+  end
+
   it 'changes both attribute aliases and refuses stale or missing bindings' do
     owner = native('Forms$TextBox', AttributePath: 'App.Item.Name',
                                     AttributeRef: native('DomainModels$AttributeRef', Attribute: 'App.Item.Name'))

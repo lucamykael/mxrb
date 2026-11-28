@@ -151,11 +151,12 @@
       "console_errors": []
     }
   },
-  "remote_ci": "pending",
+  "remote_ci": "not_run_at_local_certification",
   "ruby_browser": {
     "scenario": "spec/fixtures/frontend_browser/ruby_contract_edits_flow.json",
     "passed": true,
     "console_errors": [],
     "date": "2026-11-28"
-  }
+  },
+  "windows_followup_evidence": "ruby-editability-local-2026-11-28.json"
 }

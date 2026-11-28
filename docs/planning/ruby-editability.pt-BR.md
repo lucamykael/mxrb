@@ -151,14 +151,15 @@ mesmos 21 avisos da fixture Blank.
 | EDIT-003 | P1 | Alterar bindings, fontes de dados e ações de widgets | Implementado para atributos, DataView, variáveis, chamadas e argumentos. Testes de edição, preservação e segunda conversão; certificação nativa limitada aos cenários executados. |
 | EDIT-004 | P1 | Adicionar, mover e renomear widgets em páginas existentes | Implementado nos slots reconhecidos; renomeação explícita atualiza referências de widget. Listas, campos singulares e identidades têm regressões. Substituição arbitrária de tipo permanece recusada. |
 | EDIT-005 | P1 | Editar parâmetros, variáveis, popup e acesso à página | Implementado; chamadas devem acompanhar alterações de nomes. Referências são verificadas após sincronizar páginas e recursos compartilhados. Fixture pública exercita contratos editados e segunda conversão. |
-| EDIT-006 | P1 | Criar/remover layouts e snippets; mudar seus parâmetros | Implementado com rejeição de remoções ainda referenciadas ou com units filhas. Criação e chamadas entram na matriz nativa pela fixture de contratos editados; outras versões ainda exigem prova específica. |
-| EDIT-007 | P1 | Editar propriedades e eventos de widgets Marketplace | Patch de propriedades pelo schema embutido implementado; preserva definições e propriedades não alteradas. A certificação continua por pacote, tipo de valor e operação. |
+| EDIT-006 | P1 | Criar/remover layouts e snippets; mudar seus parâmetros | Implementado com rejeição de remoções ainda referenciadas ou com units filhas. Criação e segunda conversão preservadas em sete versões; chamadas verificadas na fixture nativa de contratos. A evidência abaixo distingue comparação estrutural e compilação nativa. |
+| EDIT-007 | P1 | Editar propriedades e eventos de widgets Marketplace | Implementado e verificado em ColumnChart/BarChart com expectativa nativa independente, duas conversões e eventos persistidos. Quatorze regressões cobrem tipos de valor, objetos aninhados e baseline divergente; a certificação permanece limitada aos pacotes e operações testados. |
 | EDIT-008 | P2 | Editar placeholder, acessibilidade, traduções e textos parametrizados | Implementadas traduções secundárias explícitas, parâmetros de caption e criação de contêiner de acessibilidade suportado. Formatação nativa não editada permanece preservada. |
-| EDIT-009 | P1 | Inventário do projeto de uso real | Inventário revisado em 28/11/2026, com distinção entre declaração pública, preservação e execução. As provas públicas abaixo acrescentam domínio, associação, regra, microflow, nanoflow e navegação; integrações continuam dependentes de contratos e cenários próprios. |
+| EDIT-009 | P1 | Inventário do projeto de uso real | Inventário revisado em 28/11/2026, com distinção entre declaração pública, preservação e execução. As provas públicas abaixo acrescentam domínio, associação, regra, microflow, nanoflow e navegação; a fixture pública de negócio acrescenta execução e chamada HTTP controlada. |
 
-Nenhum item pendente desta tabela é contado como concluído por um round-trip
-sem edição. As próximas operações devem ganhar casos que falhem antes da
-correção e comparem o resultado com uma expectativa nativa independente.
+Os contratos desta tabela estão implementados e têm provas de edição explícita.
+A certificação aplica-se às operações e versões documentadas, sem extensão
+automática a combinações não testadas. Novas operações devem reproduzir a falha
+e comparar o resultado com uma expectativa nativa independente.
 
 ## Contratos, referências e recursos compartilhados
 
@@ -166,7 +167,7 @@ A fixture `spec/fixtures/ruby_page_contract_edits/project.rb` parte do projeto
 público de contratos, exporta Ruby e edita os arquivos da aplicação. Ela altera
 nomes e referências de parâmetros e variáveis, acrescenta um snippet chamado
 por uma página e um layout, e renomeia um botão explicitamente. A matriz Windows
-inclui esse modelo editado e uma segunda reconstrução dele. O [registro público](../evidence/ruby-contract-edits-2026-11-18.json) separa checker, pacote e execução; a execução desta fixture passou no Runtime Mendix 11.12.1 em Linux em 28/11/2026, incluindo o chamador em snippet, a variável editada, o popup filho, o fechamento dos dois popups e a ação renomeada, sem erros de console. O workflow Windows foi ampliado para repetir esse cenário no modelo editado e na segunda reconstrução; sua execução remota permanece pendente. No aplicativo Ruby, o cenário `ruby_contract_edits_flow.json` verifica a abertura pelo snippet, a edição da variável, sua passagem ao popup seguinte, o fechamento dos dois popups e a ação renomeada, sem erros de console.
+inclui esse modelo editado e uma segunda reconstrução dele. O [registro público](../evidence/ruby-contract-edits-2026-11-18.json) separa checker, pacote e execução; a execução desta fixture passou no Runtime Mendix 11.12.1 em Linux em 28/11/2026, incluindo o chamador em snippet, a variável editada, o popup filho, o fechamento dos dois popups e a ação renomeada, sem erros de console. O mesmo cenário passou na VM Windows local, no modelo editado e na segunda reconstrução. O workflow repete essa prova; os resultados locais ficam separados da execução remota. No aplicativo Ruby, o cenário `ruby_contract_edits_flow.json` verifica a abertura pelo snippet, a edição da variável, sua passagem ao popup seguinte, o fechamento dos dois popups e a ação renomeada, sem erros de console.
 
 `Page.rename_widget("Old", to: "New")`, chamada após `configure`, declara a
 intenção de renomear. Alterar somente o nome no corpo do widget continua sendo
@@ -213,7 +214,7 @@ privados permanecem locais.
 | Microflows | Serviços com `flow :microflow` | Edição da mensagem e comparação integral do modelo reconstruído. |
 | Nanoflows | Serviços com `flow :nanoflow` | Edição da mensagem, além da regressão existente de geometria e identidades. |
 | Navegação | `Page.navigation` e DSL do projeto Mendix | Página inicial e item de menu declarados em uma página exportada, sem reescrever seus widgets. |
-| Integrações | Contratos Mendix, rotas Ruby e adaptadores explícitos | Inventariado; chamadas externas e mudanças de contrato não são certificadas pelos testes desta continuação. |
+| Integrações | Contratos Mendix, rotas Ruby e adaptadores explícitos | URL e corpo REST editados em Ruby, com chamada a servidor HTTP local independente nos runtimes Ruby e Mendix. |
 
 `spec/ruby_nonpresentation_edits_spec.rb` modifica somente as declarações públicas
 Ruby nos seis cenários. Os cinco primeiros usam expectativas nativas editadas
@@ -224,11 +225,53 @@ sincronizador de navegação porque não tinham um bloco `native`. A seleção a
 considera a declaração de navegação e envia somente páginas com definição nativa
 para a reconstrução de widgets.
 
-A ampliação da certificação continua necessária para alterações estruturais mais
-amplas, execução de regras e fluxos de negócio editados, chamadas externas,
-combinações de propriedades/eventos Marketplace e criação de layouts em versões
-legadas. Os testes acima não alegam cobertura universal dessas operações.
+### Complemento local de 28/11/2026
 
-A validação local desta continuação passou com 3.358 exemplos, zero falhas e
-100% de cobertura de linhas e branches. O CI remoto e a execução Windows do
-novo cenário ainda não foram realizados.
+A fixture `ruby_business_edits` altera somente fontes públicas exportadas: tamanho
+de atributo, armazenamento da associação, condição da regra, valores do microflow,
+mensagem do nanoflow, página inicial e URL/corpo de uma chamada REST. Nos runtimes
+Ruby e Mendix, um texto de 65 caracteres é persistido, recuperado por associação e
+aceito pela regra editada. O consumidor HTTP envia `edited=payload` a um servidor
+local independente. O navegador verifica também a navegação e a mensagem do cliente.
+O MxBuild 11.12.1 gerou pacotes novos do modelo editado e da segunda conversão;
+os dois cenários nativos passaram sem erros de console.
+
+A fixture `ruby_marketplace_edits` edita os pacotes reais ColumnChart e BarChart:
+booleano, inteiro, enumeração, caption parametrizado, filtro XPath e ação em objetos
+aninhados. Ela reproduziu a escrita incorreta de referências de atributos em
+`PrimitiveValue`, nomes de ações sem qualificação de módulo e a substituição integral
+de coleções que continham campos não projetados. O escritor usa o campo nativo do
+tipo e o patch percorre individualmente membros com identidade estável; inserções,
+remoções e reordenações continuam no reconciliador de coleções. Os cenários nativos
+verificam o filtro, a apresentação e os dois eventos com persistência/refresh.
+A própria fixture compara o modelo inteiro com uma expectativa nativa editada independentemente, incluindo todos os assets. O teste `ruby_marketplace_value_edits_spec.rb` compara documentos esperados
+independentes para os tipos listados, incluindo recusa de baseline divergente.
+
+`ruby_legacy_presentation_edits_spec.rb` cria layout e snippet em sete versões:
+5.21.4, 6.10.8, 7.5.0, 7.17.0, 9.6.1, 10.24.0 e 11.12.1. O ensaio encontrou perda
+de conteúdo de layouts até o Mendix 7 e o uso indevido de `Widgets` nos snippets
+anteriores ao 7.17. A correção respeita o campo singular `Widget`, o contêiner
+`VerticalFlow` para múltiplos filhos e a localização de `LayoutType` de cada geração.
+O checker 5.21.4 também reproduziu uma falha por `FormCall: nil` e a ausência de um placeholder principal válido. Layouts novos recebem um `Forms$LayoutCall` vazio; no Mendix 5, `MainPlaceholder` usa a referência qualificada, enquanto as versões seguintes mantêm `MainPlaceholderName`. Todos os sete casos preservam o conteúdo na segunda conversão. A comparação
+estrutural e a execução de compiladores nativos são registradas separadamente.
+Na fixture pública completa TreeViewAndGridView, o MxBuild 5.21.4 no Windows
+gerou pacotes novos da baseline, do modelo com layout/snippet adicionados e
+da segunda conversão corrigida. Esse ensaio certifica compilação, sem alegar
+execução do cenário no runtime legado.
+
+A [evidência consolidada](../evidence/ruby-editability-local-2026-11-28.json)
+registra os cenários executados. Na VM Windows, os seis builds 11.12.1 e os
+seis cenários de runtime passaram: contratos de página, negócio e Marketplace,
+cada um no modelo editado e na segunda conversão. O executor HTTP declara
+o tipo de conteúdo e permite interrupção; a limpeza do runtime aguarda a
+liberação de arquivos temporários pelo Edge antes de registrar sucesso.
+A suíte completa passou com 3.381 exemplos,
+zero falhas e 100% de cobertura de linhas e branches; o RuboCop passou em 975
+arquivos. Os workflows incluem as novas fixtures e repetem os cenários nos dois
+modelos. Após concluir a certificação local, o usuário autorizou a publicação
+da próxima release; os checks remotos e a publicação são etapas posteriores
+a este registro local.
+
+A certificação tem os limites dos contratos e pacotes testados. Substituição
+arbitrária de tipos, schemas futuros e combinações não exercitadas não recebem
+certificação universal por consequência destes resultados.

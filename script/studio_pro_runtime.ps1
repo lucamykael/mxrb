@@ -192,9 +192,23 @@ logging = [{ name = Console, type = console, autoSubscribe = INFO, levels {} }]
         }
     }
     if (Test-Path -LiteralPath (Join-Path $ownedRoot 'runtime.conf')) { Remove-Item -LiteralPath (Join-Path $ownedRoot 'runtime.conf') }
+    if ($report.status -eq 'passed') {
+        # Edge can release its profile files shortly after its process exits.
+        # Retry only deletion of this invocation's temporary workspace.
+        for ($attempt = 0; $attempt -lt 20; $attempt++) {
+            try {
+                if (Test-Path -LiteralPath $ownedRoot) { Remove-Item -LiteralPath $ownedRoot -Recurse -Force }
+                break
+            } catch {
+                if ($attempt -eq 19) {
+                    $report['status'] = 'failed'
+                    $report['error'] = "Runtime workspace cleanup failed: $($_.Exception.Message)"
+                } else { Start-Sleep -Milliseconds 500 }
+            }
+        }
+    }
     $report['finished_at'] = [DateTime]::UtcNow.ToString('o')
     if ($evidenceCreated) { Write-Evidence }
-    if ($report.status -eq 'passed' -and (Test-Path -LiteralPath $ownedRoot)) { Remove-Item -LiteralPath $ownedRoot -Recurse -Force }
 }
 if ($report.status -eq 'passed') { exit 0 }
 exit 1

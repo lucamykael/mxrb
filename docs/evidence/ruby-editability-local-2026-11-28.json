@@ -1,0 +1,519 @@
+{
+  "date": "2026-11-28",
+  "scope": "Local certification of the listed public Ruby edit contracts",
+  "native_cases": [
+    {
+      "fixture": "ruby_business_edits",
+      "variant": "edited",
+      "mendix_version": "11.12.1",
+      "platform": "Linux",
+      "fresh_package": true,
+      "package_sha256": "da42efe53a2927c0a9d6bd345207c063556808e87f0222daf2cae91401f6273d",
+      "browser": {
+        "status": "passed",
+        "steps": [
+          "edited navigation",
+          "persist: accepted-edited|65",
+          "remote: edited=payload",
+          "edited nanoflow"
+        ],
+        "console_errors": []
+      }
+    },
+    {
+      "fixture": "ruby_business_edits",
+      "variant": "second",
+      "mendix_version": "11.12.1",
+      "platform": "Linux",
+      "fresh_package": true,
+      "package_sha256": "094a527c1f3407deea584474c961c2965909ab51c30bfafacf3f9bbf433e795f",
+      "browser": {
+        "status": "passed",
+        "steps": [
+          "edited navigation",
+          "persist: accepted-edited|65",
+          "remote: edited=payload",
+          "edited nanoflow"
+        ],
+        "console_errors": []
+      }
+    },
+    {
+      "fixture": "ruby_marketplace_edits",
+      "variant": "edited",
+      "mendix_version": "11.12.1",
+      "platform": "Linux",
+      "fresh_package": true,
+      "package_sha256": "c92bf314e7da1385ab17fe231e0574d66b4ba586b5b7d82ba0c1e6e86e13a72f",
+      "browser": {
+        "status": "passed",
+        "before": {
+          "ColumnChart": {
+            "Edited North": {
+              "A": 30,
+              "B": 8
+            }
+          },
+          "BarChart": {
+            "Edited North": {
+              "A": 30,
+              "B": 8
+            }
+          }
+        },
+        "firstClick": {
+          "ColumnChart": {
+            "Edited North": {
+              "A": 37,
+              "B": 8
+            },
+            "Edited East": {
+              "C": 12
+            }
+          },
+          "BarChart": {
+            "Edited North": {
+              "A": 37,
+              "B": 8
+            },
+            "Edited East": {
+              "C": 12
+            }
+          }
+        },
+        "secondClick": {
+          "ColumnChart": {
+            "Edited North": {
+              "A": 44,
+              "B": 8
+            },
+            "Edited East": {
+              "C": 24
+            }
+          },
+          "BarChart": {
+            "Edited North": {
+              "A": 44,
+              "B": 8
+            },
+            "Edited East": {
+              "C": 24
+            }
+          }
+        },
+        "console_errors": []
+      }
+    },
+    {
+      "fixture": "ruby_marketplace_edits",
+      "variant": "second",
+      "mendix_version": "11.12.1",
+      "platform": "Linux",
+      "fresh_package": true,
+      "package_sha256": "d00855e079b06683733f2e769174f2c313c6f56f3d226a6139c918923d4fa153",
+      "browser": {
+        "status": "passed",
+        "before": {
+          "ColumnChart": {
+            "Edited North": {
+              "A": 30,
+              "B": 8
+            }
+          },
+          "BarChart": {
+            "Edited North": {
+              "A": 30,
+              "B": 8
+            }
+          }
+        },
+        "firstClick": {
+          "ColumnChart": {
+            "Edited North": {
+              "A": 37,
+              "B": 8
+            },
+            "Edited East": {
+              "C": 12
+            }
+          },
+          "BarChart": {
+            "Edited North": {
+              "A": 37,
+              "B": 8
+            },
+            "Edited East": {
+              "C": 12
+            }
+          }
+        },
+        "secondClick": {
+          "ColumnChart": {
+            "Edited North": {
+              "A": 44,
+              "B": 8
+            },
+            "Edited East": {
+              "C": 24
+            }
+          },
+          "BarChart": {
+            "Edited North": {
+              "A": 44,
+              "B": 8
+            },
+            "Edited East": {
+              "C": 24
+            }
+          }
+        },
+        "console_errors": []
+      }
+    }
+  ],
+  "ruby_browser": {
+    "business": {
+      "passed": true,
+      "scenario": "ruby-edited-business-navigation-and-nanoflow",
+      "console_errors": []
+    },
+    "marketplace": {
+      "passed": true,
+      "scenario": "ruby-edited-marketplace-properties-and-events",
+      "console_errors": []
+    }
+  },
+  "legacy_resource_matrix": {
+    "versions": [
+      "5.21.4",
+      "6.10.8",
+      "7.5.0",
+      "7.17.0",
+      "9.6.1.29396",
+      "10.24.0.73019",
+      "11.12.1"
+    ],
+    "content_preserved": true,
+    "second_conversion_identical": true,
+    "spec": "spec/ruby_legacy_presentation_edits_spec.rb"
+  },
+  "marketplace_adapter_spec": "spec/ruby_marketplace_value_edits_spec.rb",
+  "validation": {
+    "examples": 3381,
+    "failures": 0,
+    "seed": 7075,
+    "lines": {
+      "covered": 53123,
+      "total": 53123
+    },
+    "branches": {
+      "covered": 23496,
+      "total": 23496
+    },
+    "rubocop_files": 975,
+    "rubocop_offenses": 0
+  },
+  "remote_ci": "not_run_at_local_certification",
+  "publication": "authorized_after_local_certification",
+  "windows": {
+    "mendix_version": "11.12.1",
+    "java_major": 21,
+    "build_status": "completed",
+    "builds": [
+      {
+        "label": "contract-edits-source",
+        "status": "completed",
+        "exit_code": 0,
+        "fresh_package": true,
+        "package_sha256": "b84037e641a5eb3deb5a3332572c286b2a4c704aebd65417d4697ae4e24cb3d8",
+        "source_unchanged": true
+      },
+      {
+        "label": "contract-edits-roundtrip",
+        "status": "completed",
+        "exit_code": 0,
+        "fresh_package": true,
+        "package_sha256": "696bd7a97219f340d111a03579595e46662069dc2715a2a11f52737dab57e486",
+        "source_unchanged": true
+      },
+      {
+        "label": "business-edits-source",
+        "status": "completed",
+        "exit_code": 0,
+        "fresh_package": true,
+        "package_sha256": "0b13a8c7fe935a1c85a01887600891bd8df76b2fa02d10d2c4433bf6715cbbfc",
+        "source_unchanged": true
+      },
+      {
+        "label": "business-edits-roundtrip",
+        "status": "completed",
+        "exit_code": 0,
+        "fresh_package": true,
+        "package_sha256": "e1d3ff0420c931868d27242acea8c6b8e943abbd5ad9e0d5e35ed9489040a64d",
+        "source_unchanged": true
+      },
+      {
+        "label": "marketplace-edits-source",
+        "status": "completed",
+        "exit_code": 0,
+        "fresh_package": true,
+        "package_sha256": "77b547ababecf661c324a4a495ced9fe8d424eea2e3bc7b0214527de0b9b4622",
+        "source_unchanged": true
+      },
+      {
+        "label": "marketplace-edits-roundtrip",
+        "status": "completed",
+        "exit_code": 0,
+        "fresh_package": true,
+        "package_sha256": "21ebefb760f4e31c843801939ac7ec8b4046f92e7362c4dd0cd76a65395d33ee",
+        "source_unchanged": true
+      }
+    ],
+    "runtime_status": "passed",
+    "runtimes": [
+      {
+        "label": "contract-edits-source",
+        "status": "passed",
+        "package_sha256": "b84037e641a5eb3deb5a3332572c286b2a4c704aebd65417d4697ae4e24cb3d8",
+        "http_status": 200,
+        "page_ready_selector": ".mx-name-RunNotify",
+        "page_ready": true,
+        "scenario_sha256": "4da5baec336ab575680069fcd46220e0d17b7f4112bb1bfbc726a9327e9b2bc3",
+        "acceptance": {
+          "status": "passed",
+          "steps": [
+            "renamed widget",
+            "renamed parameter from snippet",
+            "edited variable passed to child",
+            "both popups closed",
+            "renamed microflow action"
+          ]
+        }
+      },
+      {
+        "label": "contract-edits-roundtrip",
+        "status": "passed",
+        "package_sha256": "696bd7a97219f340d111a03579595e46662069dc2715a2a11f52737dab57e486",
+        "http_status": 200,
+        "page_ready_selector": ".mx-name-RunNotify",
+        "page_ready": true,
+        "scenario_sha256": "4da5baec336ab575680069fcd46220e0d17b7f4112bb1bfbc726a9327e9b2bc3",
+        "acceptance": {
+          "status": "passed",
+          "steps": [
+            "renamed widget",
+            "renamed parameter from snippet",
+            "edited variable passed to child",
+            "both popups closed",
+            "renamed microflow action"
+          ]
+        }
+      },
+      {
+        "label": "business-edits-source",
+        "status": "passed",
+        "package_sha256": "0b13a8c7fe935a1c85a01887600891bd8df76b2fa02d10d2c4433bf6715cbbfc",
+        "http_status": 200,
+        "page_ready_selector": ".mx-name-RunClient",
+        "page_ready": true,
+        "scenario_sha256": "f34589e8bd7d253af0a249473d6e4d5a39be2585903216cc1470287a0a5211d5",
+        "acceptance": {
+          "status": "passed",
+          "steps": [
+            "edited navigation",
+            "persist: accepted-edited|65",
+            "remote: edited=payload",
+            "edited nanoflow"
+          ]
+        }
+      },
+      {
+        "label": "business-edits-roundtrip",
+        "status": "passed",
+        "package_sha256": "e1d3ff0420c931868d27242acea8c6b8e943abbd5ad9e0d5e35ed9489040a64d",
+        "http_status": 200,
+        "page_ready_selector": ".mx-name-RunClient",
+        "page_ready": true,
+        "scenario_sha256": "f34589e8bd7d253af0a249473d6e4d5a39be2585903216cc1470287a0a5211d5",
+        "acceptance": {
+          "status": "passed",
+          "steps": [
+            "edited navigation",
+            "persist: accepted-edited|65",
+            "remote: edited=payload",
+            "edited nanoflow"
+          ]
+        }
+      },
+      {
+        "label": "marketplace-edits-source",
+        "status": "passed",
+        "package_sha256": "77b547ababecf661c324a4a495ced9fe8d424eea2e3bc7b0214527de0b9b4622",
+        "http_status": 200,
+        "page_ready_selector": ".mx-name-Stacked_ColumnChart",
+        "page_ready": true,
+        "scenario_sha256": "fa2a68dc236312e1951afa526742232d8280434205012b610ebc7555b67be181",
+        "acceptance": {
+          "status": "passed",
+          "before": {
+            "ColumnChart": {
+              "Edited North": {
+                "A": 30,
+                "B": 8
+              }
+            },
+            "BarChart": {
+              "Edited North": {
+                "A": 30,
+                "B": 8
+              }
+            }
+          },
+          "firstClick": {
+            "ColumnChart": {
+              "Edited North": {
+                "A": 37,
+                "B": 8
+              },
+              "Edited East": {
+                "C": 12
+              }
+            },
+            "BarChart": {
+              "Edited North": {
+                "A": 37,
+                "B": 8
+              },
+              "Edited East": {
+                "C": 12
+              }
+            }
+          },
+          "secondClick": {
+            "ColumnChart": {
+              "Edited North": {
+                "A": 44,
+                "B": 8
+              },
+              "Edited East": {
+                "C": 24
+              }
+            },
+            "BarChart": {
+              "Edited North": {
+                "A": 44,
+                "B": 8
+              },
+              "Edited East": {
+                "C": 24
+              }
+            }
+          }
+        }
+      },
+      {
+        "label": "marketplace-edits-roundtrip",
+        "status": "passed",
+        "package_sha256": "21ebefb760f4e31c843801939ac7ec8b4046f92e7362c4dd0cd76a65395d33ee",
+        "http_status": 200,
+        "page_ready_selector": ".mx-name-Stacked_ColumnChart",
+        "page_ready": true,
+        "scenario_sha256": "fa2a68dc236312e1951afa526742232d8280434205012b610ebc7555b67be181",
+        "acceptance": {
+          "status": "passed",
+          "before": {
+            "ColumnChart": {
+              "Edited North": {
+                "A": 30,
+                "B": 8
+              }
+            },
+            "BarChart": {
+              "Edited North": {
+                "A": 30,
+                "B": 8
+              }
+            }
+          },
+          "firstClick": {
+            "ColumnChart": {
+              "Edited North": {
+                "A": 37,
+                "B": 8
+              },
+              "Edited East": {
+                "C": 12
+              }
+            },
+            "BarChart": {
+              "Edited North": {
+                "A": 37,
+                "B": 8
+              },
+              "Edited East": {
+                "C": 12
+              }
+            }
+          },
+          "secondClick": {
+            "ColumnChart": {
+              "Edited North": {
+                "A": 44,
+                "B": 8
+              },
+              "Edited East": {
+                "C": 24
+              }
+            },
+            "BarChart": {
+              "Edited North": {
+                "A": 44,
+                "B": 8
+              },
+              "Edited East": {
+                "C": 24
+              }
+            }
+          }
+        }
+      }
+    ],
+    "editability_runner_exit_code": 0,
+    "harness_fixes": [
+      "HTTP fixture supplies text content type and supports interruption while waiting for requests",
+      "Runtime workspace cleanup retries transient Edge file locks before reporting success"
+    ]
+  },
+  "marketplace_exact_expected_model": true,
+  "second_conversion_storage_note": "Direct RubyApp.compile preserves storage and compares identically; project.rb with an explicit native target changes inline v1 storage to native v2 without model changes.",
+  "legacy_native": {
+    "mendix_version": "5.21.4",
+    "platform": "Windows",
+    "java_major": 8,
+    "fixture": "TreeViewAndGridView/test_5_21_4/TreeviewDemo.mpr",
+    "baseline_package_sha256": "d7afe827d094abc86f5001f795a27d8cc7811e0a611a252654e8f5c42a9eb274",
+    "before_fix": [
+      "null FormCall crashed HasMasterLayout",
+      "MainPlaceholderName did not select the Mendix 5 main placeholder"
+    ],
+    "after_fix": [
+      {
+        "variant": "edited",
+        "sha256": "3102fb1d172bfe98a34bb2eda0663500f31157961ad810cc8e0b464e563f3c5d",
+        "package_present": true,
+        "exit_code": 0
+      },
+      {
+        "variant": "second",
+        "sha256": "eeea4347e11682e48b9bb9b0d0df655e928cfc71b03b7548be08fffebcd86621",
+        "package_present": true,
+        "exit_code": 0
+      }
+    ],
+    "second_conversion_identical": true,
+    "scope": "Compilation of a newly added layout and snippet in a complete public fixture; no legacy runtime acceptance claim",
+    "fixture_revision": "efe16dc5f35087f98ee4128559bc2a88552b0d81",
+    "source_sha256": "8bfbcab7634c7014a9f5d5a8543545df763b7784595a80b53a4204fb0c396811",
+    "source_unchanged": true
+  }
+}

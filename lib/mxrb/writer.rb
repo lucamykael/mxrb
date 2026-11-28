@@ -2380,7 +2380,9 @@ module Mxrb
               else
                 stringify_keys(document.fetch(:doc))
               end
-        doc = legacy_layout_doc(doc) if doc['$Type'] == 'Forms$Layout' && legacy_layout? && !legacy_layout_stored?(doc)
+        if doc['$Type'] == 'Forms$Layout' && legacy_layout? && !legacy_layout_stored?(doc)
+          doc = legacy_layout_doc(doc, module_name: mod[:name])
+        end
         existing = native_document_target(mpr, module_id, document, doc)
         requested_container = document[:container_id]
         target_container = if requested_container && mpr.unit(requested_container)
@@ -2437,29 +2439,40 @@ module Mxrb
     # A layout exported from an older model already has that version's content.
     def legacy_layout_stored?(document) = document.key?('Widget') || document.key?('Widgets')
 
-    def legacy_layout_doc(source)
+    def legacy_layout_doc(source, module_name: nil)
       placeholder = {
         '$ID' => SecureRandom.uuid, '$Type' => 'Forms$Placeholder',
         'Class' => '', 'Name' => 'Main', 'Style' => '', 'TabIndex' => 0
       }
+      widgets = source.dig('Content', 'Widgets')
+      widgets = widgets ? array_items(widgets) : [placeholder]
       common = {
         '$ID' => source['$ID'] || SecureRandom.uuid, '$Type' => 'Forms$Layout',
         'CanvasHeight' => source.fetch('CanvasHeight', 600),
         'CanvasWidth' => source.fetch('CanvasWidth', 800),
         'Class' => source.dig('Appearance', 'Class').to_s,
         'Documentation' => source.fetch('Documentation', ''), 'Excluded' => false,
-        'FormCall' => nil, 'LayoutType' => source.dig('Content', 'LayoutType') || 'Responsive',
+        'FormCall' => { '$ID' => SecureRandom.uuid, '$Type' => 'Forms$LayoutCall', 'Form' => '', 'Arguments' => [2] },
+        'LayoutType' => source.dig('Content', 'LayoutType') || 'Responsive',
         'Name' => source.fetch('Name'),
         'Style' => source.dig('Appearance', 'Style').to_s
       }
-      return common.merge('Widgets' => IO::BsonCodec.build_array([placeholder], marker: 2)) \
+      return common.merge('Widgets' => IO::BsonCodec.build_array(widgets, marker: 2)) \
         unless oldest_layout_contract?
 
-      common.merge(
+      common = common.merge(
         'AcceptPlaceholderName' => '', 'CancelPlaceholderName' => '',
         'MainPlaceholderName' => 'Main', 'UseMainPlaceholderForPopups' => false,
-        'Widget' => placeholder
+        'Widget' => legacy_single_widget(widgets.map { legacy_widget_tree(_1) })
       )
+      if @definition.fetch(:version).to_i < 6
+        common.delete('AcceptPlaceholderName')
+        common.delete('CancelPlaceholderName')
+        common.delete('MainPlaceholderName')
+        common.merge!('AcceptButtonPlaceholder' => '', 'CancelButtonPlaceholder' => '',
+                      'MainPlaceholder' => "#{module_name}.#{source.fetch('Name')}.Main")
+      end
+      common
     end
 
     def oldest_layout_contract?
@@ -3664,6 +3677,15 @@ module Mxrb
       return configure_entity_widget_value!(value, configured) if kind == 'Entity' && configured.is_a?(String)
       return value.merge!('XPathConstraint' => configured) if kind == 'EntityConstraint' && configured.is_a?(String)
 
+      if configured.is_a?(String)
+        field = { 'Expression' => 'Expression', 'Selection' => 'Selection', 'Image' => 'Image',
+                  'Form' => 'Form' }[kind]
+        return value.merge!(field => configured) if field
+        return value.merge!('AttributeRef' => attribute_ref_doc(configured)) if kind == 'Attribute'
+
+        configured = { text: configured } if kind == 'TextTemplate'
+      end
+
       unless configured.is_a?(Hash)
         if configured.nil?
           clear_custom_widget_value!(property, value)
@@ -3686,7 +3708,13 @@ module Mxrb
       end
       value['AttributeRef'] = attribute_ref_doc(configured[:attribute]) if configured.key?(:attribute)
       value['EntityRef'] = indirect_entity_ref_doc(configured[:association]) if configured.key?(:association)
-      value['Action'] = client_action_doc(configured[:action]) if configured.key?(:action)
+      if configured.key?(:action)
+        event = configured.fetch(:action).dup
+        if module_name && %w[page microflow nanoflow].include?(event[:kind].to_s) && !event.fetch(:handler).include?('.')
+          event[:handler] = "#{module_name}.#{event.fetch(:handler)}"
+        end
+        value['Action'] = client_action_doc(event)
+      end
       configure_widget_data_source!(value, configured[:data_source]) if configured.key?(:data_source)
       if configured.key?(:widgets)
         configure_widget_children!(
