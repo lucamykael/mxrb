@@ -114,6 +114,39 @@ RSpec.describe Mxrb::RubyApp::PresentationEdits do
     expect(documents(rebuilt).keys).to include('Details')
   end
 
+  it 'exports and edits secondary snippet translations independently through a second conversion' do
+    source, app, file = export_project
+    File.write(file, File.read(file) + <<~RUBY)
+      Mxrb::RubyApp::Presentation.snippet "App.Details" do
+        text "Detail", caption: "Reusable"
+      end
+    RUBY
+    seed = compile(source, app)
+    raw = documents(seed).fetch('Details')
+    Mxrb.open(source, readonly: false) do |project|
+      items = raw.fetch('Widgets').grep(Hash).first.dig('Content', 'Template', 'Items')
+      items << items.last.merge('$ID' => SecureRandom.uuid, 'LanguageCode' => 'pt_BR')
+      project.mpr.insert_unit(
+        container_uuid: project.modules.first.id, containment_name: 'Documents', contents_doc: raw
+      )
+    end
+    translated = File.join(@directory, 'translated')
+    Mxrb::Exporter.new(source, translated, mode: :ruby).export!
+    path = File.join(translated, 'app/presentation/app.rb')
+    code = File.read(path)
+    expect(code).to include('caption_translations:', '"pt_BR" => "Reusable"')
+    File.write(path, code.sub('"pt_BR" => "Reusable"', '"pt_BR" => "Reutilizável"'))
+    expected = documents(source)
+    text = expected.fetch('Details').fetch('Widgets').grep(Hash).first.dig('Content', 'Template', 'Items')
+    text.last['Text'] = 'Reutilizável'
+    built = Mxrb::RubyApp.compile(translated, File.join(@directory, 'edited/Shop.mpr'))
+    expect(documents(built)).to eq(expected)
+    again = File.join(@directory, 'translated-again')
+    Mxrb::Exporter.new(built, again, mode: :ruby).export!
+    second = Mxrb::RubyApp.compile(again, File.join(@directory, 'second/Shop.mpr'))
+    expect(Mxrb.compare(built, second)).to be_identical
+  end
+
   it 'fails on a kind it does not apply' do
     source, app, file = export_project
     declare_in_both(app, file, 'Mxrb::RubyApp::Presentation.menu("App.Menu") { item "One" }')

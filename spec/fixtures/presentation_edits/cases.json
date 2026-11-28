@@ -153,21 +153,28 @@
           "kind": "snippet",
           "widget": "text1",
           "value": "MXRB certified snippet 11",
-          "fields": [
-            [
-              "Content",
-              "Template",
-              "Items",
-              1,
-              "Text"
-            ],
-            [
-              "Content",
-              "Template",
-              "Items",
-              2,
-              "Text"
-            ]
+          "field": [
+            "Content",
+            "Template",
+            "Items",
+            1,
+            "Text"
+          ]
+        },
+        {
+          "file": "app/presentation/administration.rb",
+          "from": "\"en_US\" =>\n      \"This module contains administration functionalities to manage local accounts and to see app statistics like runtime information, sessions and scheduled events.\"",
+          "to": "\"en_US\" => \"MXRB certified snippet 11\"",
+          "unit": "Administration.ReadMe",
+          "kind": "snippet",
+          "widget": "text1",
+          "value": "MXRB certified snippet 11",
+          "field": [
+            "Content",
+            "Template",
+            "Items",
+            2,
+            "Text"
           ]
         }
       ]

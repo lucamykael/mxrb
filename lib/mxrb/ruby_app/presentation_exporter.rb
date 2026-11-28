@@ -97,7 +97,7 @@ module Mxrb
 
       def snippet_source(name, document)
         page = Model::Page.allocate
-        page.decode(document)
+        page.decode_public(document)
         widgets = page.widgets.map { @exporter.send(:widget_manifest, _1) }
         parameters = PresentationContracts.parameters(document)
         variables = PresentationContracts.variables(document)
