@@ -134,8 +134,9 @@ RSpec.describe Mxrb::RubyApp::PresentationEdits do
     Mxrb::Exporter.new(source, translated, mode: :ruby).export!
     path = File.join(translated, 'app/presentation/app.rb')
     code = File.read(path)
-    expect(code).to include('caption_translations:', '"pt_BR" => "Reusable"')
-    File.write(path, code.sub('"pt_BR" => "Reusable"', '"pt_BR" => "Reutilizável"'))
+    expect(code).to include('caption_translations:', '["pt_BR", "Reusable"]')
+    expect(Mxrb::PublicSourceAudit.new(translated)).to be_clean
+    File.write(path, code.sub('["pt_BR", "Reusable"]', '["pt_BR", "Reutilizável"]'))
     expected = documents(source)
     text = expected.fetch('Details').fetch('Widgets').grep(Hash).first.dig('Content', 'Template', 'Items')
     text.last['Text'] = 'Reutilizável'

@@ -104,6 +104,7 @@ RSpec.describe 'Ruby page binding edits' do # rubocop:disable Metrics/BlockLengt
       path = File.join(app, 'app/pages/app/home_page.rb')
       code = File.read(path)
       expect(code).to include('title_translations:', 'caption_translations:', 'Detalhes')
+      expect(Mxrb::PublicSourceAudit.new(app)).to be_clean
       File.write(path, code.sub('Início', 'Principal').sub('Detalhes', 'Descrição'))
       built = Mxrb::RubyApp.compile(app, File.join(root, 'built/Shop.mpr'))
       expect(Mxrb.compare(expected, built)).to be_identical

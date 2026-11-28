@@ -163,8 +163,8 @@
         },
         {
           "file": "app/presentation/administration.rb",
-          "from": "\"en_US\" =>\n      \"This module contains administration functionalities to manage local accounts and to see app statistics like runtime information, sessions and scheduled events.\"",
-          "to": "\"en_US\" => \"MXRB certified snippet 11\"",
+          "from": "[\"en_US\", \"This module contains administration functionalities to manage local accounts and to see app statistics like runtime information, sessions and scheduled events.\"]",
+          "to": "[\"en_US\", \"MXRB certified snippet 11\"]",
           "unit": "Administration.ReadMe",
           "kind": "snippet",
           "widget": "text1",

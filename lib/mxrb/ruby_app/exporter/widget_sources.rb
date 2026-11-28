@@ -39,7 +39,7 @@ module Mxrb
               class #{class_name} < Mxrb::RubyApp::Page
                 mendix_name #{qualified.inspect}#{"\n    excluded" if excluded}
                 configure(
-                  title: #{title.inspect},#{"\n      title_translations: #{title_translations.inspect}," unless title_translations.empty?}
+                  title: #{title.inspect},#{"\n      title_translations: #{title_translations.to_a.inspect}.to_h," unless title_translations.empty?}
                   allowed_roles: #{allowed_roles.map(&:to_s).inspect},
                   appearance_class: #{appearance_class.inspect},
                   appearance_style: #{appearance_style.inspect},
@@ -125,6 +125,9 @@ module Mxrb
                              runtime_input_condition_source(value)
                            elsif key.to_s == 'design'
                              runtime_design_expression(value)
+                           elsif %w[caption_translations placeholder_translations aria_label_translations]
+                                 .include?(key.to_s)
+                             "#{value.to_a.inspect}.to_h"
                            end
               arguments << "#{keyword}: #{expression || pretty_ruby_value(value, indentation + 2)}"
             end
