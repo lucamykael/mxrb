@@ -1,0 +1,162 @@
+{
+  "date": "2026-11-18",
+  "scope": "Synthetic exported page contract edits; not universal editability certification",
+  "fixture": "spec/fixtures/ruby_page_contract_edits/project.rb",
+  "mendix_version": "11.12.1",
+  "operations": [
+    "rename page parameter and update caller",
+    "rename local variable and update binding",
+    "edit parameter default and autofocus",
+    "explicit widget rename",
+    "create and call snippet",
+    "create layout"
+  ],
+  "native_check": {
+    "serialization_version": 1,
+    "errors": [],
+    "warnings": [],
+    "deprecations": [],
+    "total-problems": 0
+  },
+  "native_package": {
+    "built": true,
+    "sha256": "4f8ce1cbfe7825ab7a33f4f4ba7ad8fe438b6a5714a4433b4c0d45e74c128b7e"
+  },
+  "matrix_checks": [
+    {
+      "label": "contracts-source",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "deprecations": 0
+    },
+    {
+      "label": "contracts-roundtrip",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "deprecations": 0
+    },
+    {
+      "label": "contract-edits-source",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "deprecations": 0
+    },
+    {
+      "label": "contract-edits-roundtrip",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "deprecations": 0
+    },
+    {
+      "label": "presentation-source",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "deprecations": 0
+    },
+    {
+      "label": "presentation-roundtrip",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "deprecations": 0
+    },
+    {
+      "label": "core-widgets-source",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "deprecations": 0
+    },
+    {
+      "label": "core-widgets-roundtrip",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "deprecations": 0
+    },
+    {
+      "label": "validation-source",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "deprecations": 0
+    },
+    {
+      "label": "validation-roundtrip",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "deprecations": 0
+    },
+    {
+      "label": "compatibility-source",
+      "exit_code": 2,
+      "errors": 0,
+      "warnings": 8,
+      "deprecations": 0
+    },
+    {
+      "label": "compatibility-roundtrip",
+      "exit_code": 2,
+      "errors": 0,
+      "warnings": 8,
+      "deprecations": 0
+    },
+    {
+      "label": "editable-menus-source",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "deprecations": 0
+    },
+    {
+      "label": "editable-menus-roundtrip",
+      "exit_code": 0,
+      "errors": 0,
+      "warnings": 0,
+      "deprecations": 0
+    }
+  ],
+  "native_runtime": {
+    "date": "2026-11-28",
+    "platform": "Linux",
+    "mendix_version": "11.12.1",
+    "scenario": "spec/fixtures/ruby_page_contract_edits/scenario.ts",
+    "package_sha256": "faa444818600994ebf3505a887722d900fae9b107bb5ebaa46dc1be805b0797a",
+    "status": "passed",
+    "steps": [
+      "renamed widget",
+      "renamed parameter from snippet",
+      "edited variable passed to child",
+      "both popups closed",
+      "renamed microflow action"
+    ],
+    "console_errors": [],
+    "second_conversion": {
+      "structurally_identical": true,
+      "package_sha256": "560affb1a40c0da498df8453a698b16955e42a64caea457df7999aff10388dca",
+      "status": "passed",
+      "steps": [
+        "renamed widget",
+        "renamed parameter from snippet",
+        "edited variable passed to child",
+        "both popups closed",
+        "renamed microflow action"
+      ],
+      "console_errors": []
+    }
+  },
+  "remote_ci": "not_run_at_local_certification",
+  "ruby_browser": {
+    "scenario": "spec/fixtures/frontend_browser/ruby_contract_edits_flow.json",
+    "passed": true,
+    "console_errors": [],
+    "date": "2026-11-28"
+  },
+  "windows_followup_evidence": "ruby-editability-local-2026-11-28.json"
+}

@@ -1299,3 +1299,13 @@ nvim .
 Atalhos LazyVim mais úteis: `gd` vai à definição, `gr` mostra referências,
 `K` mostra documentação, `<leader>ca` abre code actions, `<leader>cr` renomeia,
 `<leader>cf` formata e `<leader>xx` abre diagnósticos.
+
+### Edição reversível de páginas exportadas
+
+A compilação sincroniza bindings de atributos, fontes de DataView, ações e argumentos, parâmetros e variáveis de páginas, roles e propriedades de popup. Inclusão e movimentação usam os slots nativos reconhecidos. Para preservar identidade ao renomear, use `App::HomePage.rename_widget("Old", to: "New")` após a configuração. Layouts e snippets podem ser criados ou removidos; referências pendentes impedem a remoção. Atualize os chamadores junto com nomes de parâmetros.
+
+Traduções secundárias são explícitas em `title_translations`, `caption_translations`, `placeholder_translations` e `aria_label_translations`; o texto principal continua no campo original. Propriedades Marketplace são aplicadas usando o schema embutido, preservando o restante do widget. Isso descreve o contrato de edição, não uma certificação universal: consulte o [plano e as provas de editabilidade](../planning/ruby-editability.pt-BR.md) para limites e validação nativa.
+
+A declaração `App::HomePage.navigation(caption: "Início", home: true)` também funciona em páginas exportadas com `configure`: atualiza o item de menu e, quando solicitado, a página inicial, preservando os widgets existentes. A segunda conversão mantém essas alterações.
+
+A criação de layouts e snippets respeita o armazenamento de cada versão, incluindo `Widget` singular antes do Mendix 7.17. Propriedades Marketplace escalares usam o campo nativo correspondente; ações locais recebem o módulo e objetos aninhados mantêm campos não editados. As fixtures públicas de negócio e Charts verificam edições reais, persistência, chamada HTTP e segunda conversão nos runtimes Ruby e Mendix. Os resultados e limites estão na [certificação local](../evidence/ruby-editability-local-2026-11-28.json).

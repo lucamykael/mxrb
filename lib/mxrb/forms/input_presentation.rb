@@ -7,6 +7,7 @@ module Mxrb
       OPTION_KEYS = %i[
         editable read_only_style placeholder aria_label password max_length aria_required
         tab_index editability autocomplete source_variable
+        caption_translations placeholder_translations aria_label_translations
       ].freeze
 
       def self.options(values)

@@ -10,6 +10,8 @@ require_relative '../lib/mxrb'
 module StudioProBatch
   FIXTURES = {
     'contracts' => 'ruby_page_contracts/project.rb',
+    'contract-edits' => 'ruby_page_contract_edits/project.rb',
+    'business-edits' => 'ruby_business_edits/project.rb',
     'presentation' => 'native_presentation_widgets/project.rb',
     'core-widgets' => 'ruby_frontend_core_widgets/project.rb',
     'validation' => 'native_validation_rules/project.rb',
@@ -31,6 +33,7 @@ module StudioProBatch
   def fixtures
     result = FIXTURES.dup
     if ENV['MXRB_CHARTS_PACKAGE']
+      result['marketplace-edits'] = 'ruby_marketplace_edits/project.rb'
       %w[charts chart-aggregation chart-series chart-interactions chart-captions chart-custom].each do |name|
         fixture = name == 'charts' ? 'chart' : name.tr('-', '_')
         result[name] = "frontend_browser/marketplace_#{fixture}_project.rb"
@@ -73,5 +76,7 @@ module StudioProBatch
   end
 end
 
-abort 'Usage: script/studio_pro_batch NEW_BATCH_DIRECTORY' unless ARGV.length == 1
-StudioProBatch.generate(File.expand_path(ARGV.fetch(0)))
+if $PROGRAM_NAME == __FILE__
+  abort 'Usage: script/studio_pro_batch NEW_BATCH_DIRECTORY' unless ARGV.length == 1
+  StudioProBatch.generate(File.expand_path(ARGV.fetch(0)))
+end

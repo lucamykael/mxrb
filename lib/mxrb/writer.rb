@@ -2380,7 +2380,9 @@ module Mxrb
               else
                 stringify_keys(document.fetch(:doc))
               end
-        doc = legacy_layout_doc(doc) if doc['$Type'] == 'Forms$Layout' && legacy_layout? && !legacy_layout_stored?(doc)
+        if doc['$Type'] == 'Forms$Layout' && legacy_layout? && !legacy_layout_stored?(doc)
+          doc = legacy_layout_doc(doc, module_name: mod[:name])
+        end
         existing = native_document_target(mpr, module_id, document, doc)
         requested_container = document[:container_id]
         target_container = if requested_container && mpr.unit(requested_container)
@@ -2437,29 +2439,40 @@ module Mxrb
     # A layout exported from an older model already has that version's content.
     def legacy_layout_stored?(document) = document.key?('Widget') || document.key?('Widgets')
 
-    def legacy_layout_doc(source)
+    def legacy_layout_doc(source, module_name: nil)
       placeholder = {
         '$ID' => SecureRandom.uuid, '$Type' => 'Forms$Placeholder',
         'Class' => '', 'Name' => 'Main', 'Style' => '', 'TabIndex' => 0
       }
+      widgets = source.dig('Content', 'Widgets')
+      widgets = widgets ? array_items(widgets) : [placeholder]
       common = {
         '$ID' => source['$ID'] || SecureRandom.uuid, '$Type' => 'Forms$Layout',
         'CanvasHeight' => source.fetch('CanvasHeight', 600),
         'CanvasWidth' => source.fetch('CanvasWidth', 800),
         'Class' => source.dig('Appearance', 'Class').to_s,
         'Documentation' => source.fetch('Documentation', ''), 'Excluded' => false,
-        'FormCall' => nil, 'LayoutType' => source.dig('Content', 'LayoutType') || 'Responsive',
+        'FormCall' => { '$ID' => SecureRandom.uuid, '$Type' => 'Forms$LayoutCall', 'Form' => '', 'Arguments' => [2] },
+        'LayoutType' => source.dig('Content', 'LayoutType') || 'Responsive',
         'Name' => source.fetch('Name'),
         'Style' => source.dig('Appearance', 'Style').to_s
       }
-      return common.merge('Widgets' => IO::BsonCodec.build_array([placeholder], marker: 2)) \
+      return common.merge('Widgets' => IO::BsonCodec.build_array(widgets, marker: 2)) \
         unless oldest_layout_contract?
 
-      common.merge(
+      common = common.merge(
         'AcceptPlaceholderName' => '', 'CancelPlaceholderName' => '',
         'MainPlaceholderName' => 'Main', 'UseMainPlaceholderForPopups' => false,
-        'Widget' => placeholder
+        'Widget' => legacy_single_widget(widgets.map { legacy_widget_tree(_1) })
       )
+      if @definition.fetch(:version).to_i < 6
+        common.delete('AcceptPlaceholderName')
+        common.delete('CancelPlaceholderName')
+        common.delete('MainPlaceholderName')
+        common.merge!('AcceptButtonPlaceholder' => '', 'CancelButtonPlaceholder' => '',
+                      'MainPlaceholder' => "#{module_name}.#{source.fetch('Name')}.Main")
+      end
+      common
     end
 
     def oldest_layout_contract?
@@ -3517,7 +3530,14 @@ module Mxrb
         elsif generated['__mxrb_body_declared']
           preserve_keys(merged, existing, %w[MicroflowReturnType]) unless
             generated['__mxrb_return_type_declared']
+          old_type = existing['MicroflowReturnType']
+          new_type = merged['MicroflowReturnType']
+          if old_type.is_a?(Hash) && new_type.is_a?(Hash) && old_type['$Type'] == new_type['$Type']
+            preserve_keys(new_type, old_type, %w[$ID])
+          end
           preserve_flow_auxiliary_objects(merged, existing)
+          preserve_keys(merged, existing, %w[ReturnVariableName]) unless generated['__mxrb_return_variable_declared']
+          merged.delete('UseListParameterByReference') unless existing.key?('UseListParameterByReference')
         else
           preserve_keys(merged, existing, %w[ObjectCollection Flows ReturnVariableName])
           preserve_keys(merged, existing, %w[MicroflowReturnType]) unless
@@ -3657,6 +3677,15 @@ module Mxrb
       return configure_entity_widget_value!(value, configured) if kind == 'Entity' && configured.is_a?(String)
       return value.merge!('XPathConstraint' => configured) if kind == 'EntityConstraint' && configured.is_a?(String)
 
+      if configured.is_a?(String)
+        field = { 'Expression' => 'Expression', 'Selection' => 'Selection', 'Image' => 'Image',
+                  'Form' => 'Form' }[kind]
+        return value.merge!(field => configured) if field
+        return value.merge!('AttributeRef' => attribute_ref_doc(configured)) if kind == 'Attribute'
+
+        configured = { text: configured } if kind == 'TextTemplate'
+      end
+
       unless configured.is_a?(Hash)
         if configured.nil?
           clear_custom_widget_value!(property, value)
@@ -3679,7 +3708,13 @@ module Mxrb
       end
       value['AttributeRef'] = attribute_ref_doc(configured[:attribute]) if configured.key?(:attribute)
       value['EntityRef'] = indirect_entity_ref_doc(configured[:association]) if configured.key?(:association)
-      value['Action'] = client_action_doc(configured[:action]) if configured.key?(:action)
+      if configured.key?(:action)
+        event = configured.fetch(:action).dup
+        if module_name && %w[page microflow nanoflow].include?(event[:kind].to_s) && !event.fetch(:handler).include?('.')
+          event[:handler] = "#{module_name}.#{event.fetch(:handler)}"
+        end
+        value['Action'] = client_action_doc(event)
+      end
       configure_widget_data_source!(value, configured[:data_source]) if configured.key?(:data_source)
       if configured.key?(:widgets)
         configure_widget_children!(
@@ -4341,10 +4376,20 @@ module Mxrb
       end
       validate_flow_endpoints!(generated_objects, generated_flows)
 
+      generated_objects = preserve_flow_storage_order(generated_objects, original_objects)
+      generated_flows = preserve_flow_storage_order(generated_flows, original_flows)
+      preserve_keys(generated_collection, original_collection, %w[$ID])
       generated_collection['Objects'] = IO::BsonCodec.build_array(generated_objects)
       target['ObjectCollection'] = generated_collection
       target['Flows'] = IO::BsonCodec.build_array(generated_flows)
       target
+    end
+
+    def preserve_flow_storage_order(current, previous)
+      indexed = current.to_h { [_1['$ID'], _1] }
+      return current unless current.size == previous.size && previous.all? { indexed.key?(_1['$ID']) }
+
+      previous.map { indexed.fetch(_1['$ID']) }
     end
 
     def duplicate_flow_parameter_type_ids(objects)
@@ -4397,7 +4442,9 @@ module Mxrb
     end
 
     def deep_merge_flow_metadata(original, generated)
-      original.merge(generated) do |_key, old_value, new_value|
+      original.merge(generated) do |key, old_value, new_value|
+        next old_value if key == '$ID' && original['$Type'] == generated['$Type']
+
         if old_value.is_a?(Hash) && new_value.is_a?(Hash)
           deep_merge_flow_metadata(old_value, new_value)
         elsif old_value.is_a?(Array) && new_value.is_a?(Array) &&
@@ -4466,14 +4513,13 @@ module Mxrb
     end
 
     def flow_edge_signature(flow)
+      case_value = array_items(flow['CaseValues']).first || flow['NewCaseValue']
+      case_value = nil if case_value && case_value['$Type'] == 'Microflows$NoCase'
       [
         flow['$Type'],
         flow['OriginPointer'], flow['DestinationPointer'],
         flow['IsErrorHandler'] == true,
-        array_items(flow['CaseValues']).first&.dig('$Type') ||
-          flow.dig('NewCaseValue', '$Type'),
-        array_items(flow['CaseValues']).first&.dig('Value') ||
-          flow.dig('NewCaseValue', 'Value')
+        case_value&.dig('$Type'), case_value&.dig('Value')
       ]
     end
 
@@ -5524,6 +5570,39 @@ module Mxrb
       }
     end
 
+    # Newly inserted presentation widgets have no stored aliases to preserve.
+    def editable_widget_doc(widget, module_name:)
+      widget = deep_copy(widget)
+      qualify_edit_widget_handlers!(widget, module_name)
+      document = widget_doc(widget, module_name:)
+      return legacy_widget_tree(document) if oldest_layout_contract?
+
+      remove_redundant_caption_aliases!(document)
+      document
+    end
+
+    def qualify_edit_widget_handlers!(value, module_name)
+      case value
+      when Hash
+        Array(value[:events]).each do |event|
+          if %w[page microflow nanoflow].include?(event[:kind].to_s) && !event.fetch(:handler).include?('.')
+            event[:handler] = "#{module_name}.#{event.fetch(:handler)}"
+          end
+        end
+        value.each_value { qualify_edit_widget_handlers!(_1, module_name) }
+      when Array then value.each { qualify_edit_widget_handlers!(_1, module_name) }
+      end
+    end
+
+    def remove_redundant_caption_aliases!(value)
+      case value
+      when Hash
+        value.delete('Caption') if value['$Type'] == 'Forms$ActionButton' && value.key?('CaptionTemplate')
+        value.each_value { remove_redundant_caption_aliases!(_1) }
+      when Array then value.each { remove_redundant_caption_aliases!(_1) }
+      end
+    end
+
     def widget_doc(widget = nil, context_entity: nil, module_name: nil, **keyword_widget)
       widget ||= keyword_widget
       type = widget.fetch(:type).to_sym
@@ -5602,7 +5681,14 @@ module Mxrb
       end
 
       widget.fetch(:events, []).each do |event|
-        doc[event_property(event.fetch(:event))] = client_action_doc(event)
+        field = event_property(event.fetch(:event))
+        field = 'OnClickAction' if type == :container && field == 'Action'
+        doc[field] = client_action_doc(event)
+      end
+      RubyApp::PageEditTranslations::FIELDS.each_key do |key|
+        next unless options.key?(key.to_sym)
+
+        RubyApp::PageEditTranslations.apply(doc, key, {}, stringify_keys(options.fetch(key.to_sym)))
       end
       doc
     end
@@ -5728,7 +5814,7 @@ module Mxrb
         '$ID' => SecureRandom.uuid,
         '$Type' => 'Forms$SnippetCallWidget',
         'Name' => widget.fetch(:name),
-        'Appearance' => appearance_doc, 'TabIndex' => 0,
+        'Appearance' => semantic_appearance_doc(widget.fetch(:options, {})), 'TabIndex' => 0,
         'FormCall' => {
           '$ID' => SecureRandom.uuid,
           '$Type' => 'Forms$SnippetCall',
@@ -5767,7 +5853,8 @@ module Mxrb
         scroll_container: 'Forms$ScrollContainer',
         sidebar_toggle: 'Forms$SidebarToggleButton',
         tab_control: 'Forms$TabControl',
-        container: 'Forms$DivContainer'
+        container: 'Forms$DivContainer',
+        placeholder: 'Forms$Placeholder'
       }.fetch(type.to_sym)
     end
 
@@ -6751,6 +6838,7 @@ module Mxrb
         '__mxrb_annotations_declared' => annotations_declared,
         '__mxrb_annotation_flows_declared' => annotation_flows_declared,
         '__mxrb_return_type_declared' => !flow[:return_type].nil?,
+        '__mxrb_return_variable_declared' => !flow[:return_variable_name].nil?,
         '__mxrb_preserve_native_body' => flow[:preserve_native_body] == true,
         '__mxrb_allow_concurrent_execution_declared' => !allow_concurrent.nil?,
         '__mxrb_apply_entity_access_declared' => !apply_entity_access.nil?,

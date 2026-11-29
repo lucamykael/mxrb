@@ -84,12 +84,18 @@ module Mxrb
           @pluggable_properties = bridge.evaluate(&block).to_projection
         end
 
-        (WIDGET_METHODS - STRUCTURED_METHODS).each do |type|
+        (WIDGET_METHODS - STRUCTURED_METHODS - [:snippet]).each do |type|
           define_method(type) do |name = '', caption: OPTION_UNSET, events: OPTION_UNSET, **options, &block|
             options[:class] = options.delete(:class_name) if options.key?(:class_name)
             options[:caption] = caption unless caption.equal?(OPTION_UNSET)
             widget(type, name, options:, events:, &block)
           end
+        end
+
+        def snippet(name = '', from: nil, **options)
+          options[:class] = options.delete(:class_name) if options.key?(:class_name)
+          options[:snippet] = from || options.fetch(:snippet, name)
+          widget(:snippet, name, options:)
         end
 
         # A data grid declared with a block (header, typed columns and events) is
@@ -154,7 +160,7 @@ module Mxrb
         def form_widget(node)
           document = Forms::MprCodec.new.encode(node)
           page = Model::Page.allocate
-          page.decode('Widgets' => [2, document])
+          page.decode_public('Widgets' => [2, document])
           page.widgets.each { append_structured(_1, declared_fields: false) }
         end
 
@@ -202,7 +208,8 @@ module Mxrb
       class << self
         attr_reader :mendix_id, :title, :widgets, :appearance_class,
                     :appearance_style, :data_source, :native_definition,
-                    :navigation_definition, :allowed_module_roles, :presentation_contract
+                    :navigation_definition, :allowed_module_roles, :presentation_contract, :widget_renames,
+                    :title_translations
 
         def mendix_name(value = nil, id: nil)
           return @mendix_name unless value
@@ -217,8 +224,23 @@ module Mxrb
         def excluded = (@excluded = true)
         def excluded? = @excluded == true
 
+        # Explicit identity-preserving rename; useful when a widget also changes
+        # its properties, so identity cannot be inferred from its new shape.
+        def rename_widget(name, to:)
+          name = name.to_s
+          to = to.to_s
+          raise ArgumentError, 'widget names must be identifiers' unless to.match?(/\A[A-Za-z_]\w*\z/)
+
+          @widget_renames ||= {}
+          raise ArgumentError, 'widget already renamed' if @widget_renames.key?(name)
+
+          @widgets = PageWidgetRenames.semantic(@widgets, name, to, require_widget: true).freeze
+          @presentation_contract = PageWidgetRenames.semantic(@presentation_contract, name, to)
+          @widget_renames[name] = to
+        end
+
         def configure(title:, widgets: nil, appearance_class: '', appearance_style: '', data_source: nil,
-                      allowed_roles: nil, presentation: {},
+                      allowed_roles: nil, presentation: {}, title_translations: {},
                       &block)
           raise ArgumentError, 'configure accepts either widgets: or a widget block, not both' \
             if widgets && block
@@ -237,6 +259,7 @@ module Mxrb
                     end
           widgets = PageDesignIdentity.configure(self, widgets).freeze
           @title = title
+          @title_translations = title_translations
           @widgets = widgets
           @appearance_class = appearance_class
           @appearance_style = appearance_style

@@ -560,4 +560,17 @@ RSpec.describe Mxrb::Forms::MprCodec do # rubocop:disable Metrics/BlockLength
 
     expect(companions).to eq('9.24.0' => true, '10.24.18' => false, '11.12.1' => false)
   end
+  it 'accepts duplicate historical input aliases while decoding the canonical bindings' do
+    document = {
+      '$Type' => 'Forms$TextBox', 'Name' => 'Input',
+      'AttributePath' => 'Sales.Order.Number',
+      'AttributeRef' => { '$Type' => 'DomainModels$AttributeRef', 'Attribute' => 'Sales.Order.Number' },
+      'LabelText' => text_document('Order'),
+      'LabelTemplate' => { '$Type' => 'Forms$ClientTemplate', 'Template' => text_document('Order'),
+                           'Fallback' => text_document(''), 'Parameters' => [2] }
+    }
+    decoded = codec.decode(document)
+    expect(decoded.attribute_ref.to_s).to eq('Sales.Order.Number')
+    expect(decoded.label_template.template.to_s).to eq('Order')
+  end
 end

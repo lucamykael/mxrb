@@ -39,9 +39,15 @@ module Mxrb
           name = "#{mod.name}.#{entry[:name]}"
           widgets = project_widgets(entry.fetch(:doc), name:)
           widgets = layout_appearance(widgets, entry.fetch(:doc))
-          "Mxrb::RubyApp::Presentation.layout #{name.inspect} do\n" \
+          option = layout_mode_option(entry.fetch(:doc))
+          "Mxrb::RubyApp::Presentation.layout #{name.inspect}#{option} do\n" \
             "#{widget_source(name, entry.fetch(:doc), widgets)}\nend"
         end
+      end
+
+      def layout_mode_option(document)
+        mode = document.dig('Content', 'LayoutType') || document['LayoutType']
+        { 'ModalPopup' => ', mode: :modal', 'Popup' => ', mode: :popup' }.fetch(mode, '')
       end
 
       def layout_appearance(widgets, document)
@@ -91,7 +97,7 @@ module Mxrb
 
       def snippet_source(name, document)
         page = Model::Page.allocate
-        page.decode(document)
+        page.decode_public(document)
         widgets = page.widgets.map { @exporter.send(:widget_manifest, _1) }
         parameters = PresentationContracts.parameters(document)
         variables = PresentationContracts.variables(document)

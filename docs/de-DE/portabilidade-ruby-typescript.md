@@ -1038,3 +1038,13 @@ Offizielle Referenzen:
 
 - <https://docs.mendix.com/apidocs-mxsdk/apidocs/pluggable-widgets/>
 - <https://www.npmjs.com/package/@mendix/generator-widget>
+
+### Reversible Bearbeitung exportierter Seiten
+
+Die Kompilierung synchronisiert Attributbindungen, DataView-Quellen, Aktionen und Argumente, Seitenparameter und Variablen, Rollen und Popup-Eigenschaften. Neue und verschobene Widgets verwenden erkannte native Slots. Für eine Umbenennung mit erhaltener Identität dient `App::HomePage.rename_widget("Old", to: "New")` nach der Konfiguration. Layouts und Snippets können angelegt oder entfernt werden; verbleibende Referenzen verhindern das Entfernen. Aufrufer müssen zusammen mit Parameternamen angepasst werden.
+
+Zusätzliche Übersetzungen stehen explizit in `title_translations`, `caption_translations`, `placeholder_translations` und `aria_label_translations`; der Haupttext bleibt im bisherigen Feld. Marketplace-Eigenschaften verwenden das eingebettete Schema und erhalten den übrigen Widget-Inhalt. Dies beschreibt den Bearbeitungsvertrag, keine allgemeine Zertifizierung. Der [Plan mit Nachweisen](../planning/ruby-editability.pt-BR.md) nennt Grenzen und native Prüfungen.
+
+Die Deklaration `App::HomePage.navigation(caption: "Start", home: true)` funktioniert auch für mit `configure` exportierte Seiten: Sie aktualisiert den Menüeintrag und auf Wunsch die Startseite, ohne vorhandene Widgets zu verändern. Eine zweite Konvertierung erhält diese Änderungen.
+
+Neue Layouts und Snippets verwenden das Speicherformat ihrer Version, einschließlich des einzelnen Felds `Widget` vor Mendix 7.17. Skalare Marketplace-Eigenschaften verwenden ihr natives Wertefeld; lokale Aktionen erhalten den Modulnamen und verschachtelte Objekte behalten unveränderte Felder. Öffentliche Geschäftslogik- und Charts-Fixtures prüfen tatsächliche Änderungen, Persistenz, einen HTTP-Aufruf und eine zweite Konvertierung in der Ruby- und Mendix-Runtime. Ergebnisse und Grenzen stehen im [lokalen Nachweis](../evidence/ruby-editability-local-2026-11-28.json).

@@ -79,7 +79,7 @@ module MxrbFrontendBrowserAcceptance
       attempts = 0
       begin
         FileUtils.remove_entry_secure(@profile) if File.directory?(@profile)
-      rescue Errno::ENOTEMPTY, Errno::EEXIST
+      rescue Errno::ENOTEMPTY, Errno::EEXIST, Errno::ENOENT
         attempts += 1
         raise if attempts > 20
 

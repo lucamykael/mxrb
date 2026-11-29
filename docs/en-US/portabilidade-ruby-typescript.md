@@ -1038,3 +1038,13 @@ Official references:
 
 - <https://docs.mendix.com/apidocs-mxsdk/apidocs/pluggable-widgets/>
 - <https://www.npmjs.com/package/@mendix/generator-widget>
+
+### Reversible editing of exported pages
+
+Compilation synchronizes attribute bindings, DataView sources, actions and arguments, page parameters and variables, roles, and popup properties. Adding and moving widgets uses recognized native slots. To preserve identity when renaming, call `App::HomePage.rename_widget("Old", to: "New")` after configuration. Layouts and snippets can be created or removed; outstanding references prevent removal. Update callers together with parameter names.
+
+Secondary translations are explicit in `title_translations`, `caption_translations`, `placeholder_translations`, and `aria_label_translations`; the primary text remains in its original field. Marketplace properties use the embedded schema while preserving the rest of the widget. These are editing contracts, not universal certification: the [editability plan and evidence](../planning/ruby-editability.pt-BR.md) describe limitations and native validation.
+
+The declaration `App::HomePage.navigation(caption: "Home", home: true)` also works on pages exported with `configure`: it updates the menu item and, when requested, the home page while preserving existing widgets. A second conversion retains these changes.
+
+New layouts and snippets follow each version's storage contract, including singular `Widget` before Mendix 7.17. Scalar Marketplace properties use their native value field; local actions receive their module name and nested objects retain unedited fields. Public business and Charts fixtures verify actual edits, persistence, an HTTP call and a second conversion in the Ruby and Mendix runtimes. Results and limits are recorded in the [local certification](../evidence/ruby-editability-local-2026-11-28.json).

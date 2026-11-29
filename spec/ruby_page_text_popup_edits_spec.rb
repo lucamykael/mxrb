@@ -198,8 +198,8 @@ RSpec.describe 'Ruby input text and popup edits' do # rubocop:disable Metrics/Bl
     contracts = Mxrb::RubyApp::PageEditContracts
     before = { 'popup' => { 'mode' => 'modal', 'width' => 800, 'height' => 0, 'resizable' => true } }
     [
-      {}, { 'popup' => nil }, { 'popup' => before.fetch('popup').merge('mode' => 'popup') },
-      before.merge('parameters' => [{ 'name' => 'Changed' }]),
+      {}, { 'popup' => nil }, { 'popup' => before.fetch('popup').merge('unknown' => true) },
+      before.merge('unknown' => true),
       { 'popup' => before.fetch('popup').except('width') }
     ].each { |after| expect { contracts.changes(before, after) }.to raise_error(ArgumentError) }
     expect { contracts.changes({}, before) }.to raise_error(ArgumentError)

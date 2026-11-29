@@ -1,0 +1,76 @@
+{
+  "name": "ruby-edited-contracts-and-shared-caller",
+  "authentication": false,
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "pages": [
+    {
+      "name": "shared-caller-and-renamed-variable",
+      "path": "/",
+      "steps": [
+        {
+          "wait_for_selector": "[data-widget-name=RunNotify]"
+        },
+        {
+          "click_text": "Open shared editor"
+        },
+        {
+          "wait_for_selector": "dialog[open] [data-widget-name=DraftInput] input[value='Shared caption']"
+        },
+        {
+          "wait_for_style": {
+            "selector": "dialog[open]",
+            "property": "width",
+            "equals": "520px"
+          }
+        },
+        {
+          "input_value": {
+            "selector": "dialog[open] [data-widget-name=DraftInput] input",
+            "value": "Changed via Ruby"
+          }
+        },
+        {
+          "wait_for_idle": true
+        },
+        {
+          "wait_for_selector": "dialog[open] [data-widget-name=DraftInput] input[value='Changed via Ruby']"
+        },
+        {
+          "click_text": "Open child"
+        },
+        {
+          "wait_for_count": {
+            "selector": "dialog[open]",
+            "equals": 2
+          }
+        },
+        {
+          "wait_for_selector": "dialog[open] [data-widget-name=NestedDraft] input[value='Changed via Ruby']"
+        }
+      ]
+    },
+    {
+      "name": "close-and-run-renamed-action",
+      "steps": [
+        {
+          "click_text": "Close both"
+        },
+        {
+          "wait_for_absence": "dialog[open]"
+        },
+        {
+          "click_selector": "[data-widget-name=RunNotify]"
+        },
+        {
+          "wait_for_text": "Background action completed"
+        }
+      ],
+      "selectors": [
+        "[role=status]"
+      ]
+    }
+  ]
+}

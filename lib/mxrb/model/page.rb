@@ -39,6 +39,11 @@ module Mxrb
         @data_source = canonical_root_data_source(roots)
       end
 
+      def decode_public(document)
+        @public_text_translations = true
+        decode(document)
+      end
+
       def to_bson
         {
           '$ID' => @id,
@@ -275,7 +280,23 @@ module Mxrb
         options.merge!(input_options(widget)) if %i[
           text_box text_area check_box date_picker drop_down reference_selector radio_button_group
         ].include?(widget_type)
+        options.merge!(secondary_text_translations(widget)) if @public_text_translations
         options
+      end
+
+      def secondary_text_translations(widget)
+        {
+          caption_translations: %w[Caption LabelText LabelTemplate CaptionTemplate Content Text],
+          placeholder_translations: %w[PlaceholderTemplate Placeholder],
+          aria_label_translations: %w[ScreenReaderLabel]
+        }.each_with_object({}) do |(key, fields), result|
+          text = fields.filter_map { widget[_1] }.first
+          text = text['Template'] if text.is_a?(Hash) && text['$Type'] == 'Forms$ClientTemplate'
+          next unless text.is_a?(Hash)
+
+          translations = parse_array(text['Items']).drop(1).to_h { [_1.fetch('LanguageCode'), _1.fetch('Text')] }
+          result[key] = translations unless translations.empty?
+        end
       end
 
       # Visibility by attribute values and the icon of a button, as the Runtime

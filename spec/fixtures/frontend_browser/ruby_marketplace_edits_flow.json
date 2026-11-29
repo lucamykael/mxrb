@@ -1,0 +1,53 @@
+{
+  "name": "ruby-edited-marketplace-properties-and-events",
+  "authentication": false,
+  "viewport": {
+    "width": 1280,
+    "height": 1100
+  },
+  "pages": [
+    {
+      "name": "edited-properties-and-events",
+      "path": "/",
+      "steps": [
+        {
+          "wait_for_count": {
+            "selector": ".mxrb-marketplace-chart svg",
+            "equals": 2
+          }
+        },
+        {
+          "wait_for_selector": "[data-widget-name=\"Stacked_ColumnChart\"] svg [aria-label=\"Edited North A: 30\"]"
+        },
+        {
+          "wait_for_absence": "[aria-label^=\"Edited South\"]"
+        },
+        {
+          "click_selector": {
+            "selector": "[data-widget-name=\"Stacked_ColumnChart\"] svg [aria-label=\"Edited North B: 8\"]"
+          }
+        },
+        {
+          "wait_for_selector": "[data-widget-name=\"Stacked_ColumnChart\"] svg [aria-label=\"Edited North A: 37\"]"
+        },
+        {
+          "wait_for_selector": "[data-widget-name=\"Stacked_BarChart\"] svg [aria-label=\"Edited East C: 12\"]"
+        },
+        {
+          "click_selector": {
+            "selector": "[data-widget-name=\"Stacked_BarChart\"] svg [aria-label=\"Edited North A: 10\"]"
+          }
+        },
+        {
+          "wait_for_selector": "[data-widget-name=\"Stacked_ColumnChart\"] svg [aria-label=\"Edited North A: 44\"]"
+        },
+        {
+          "wait_for_count": {
+            "selector": "[data-widget-name=\"Stacked_BarChart\"] svg [aria-label=\"Edited East C: 12\"]",
+            "equals": 2
+          }
+        }
+      ]
+    }
+  ]
+}

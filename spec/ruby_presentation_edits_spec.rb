@@ -93,9 +93,59 @@ RSpec.describe Mxrb::RubyApp::PresentationEdits do
       .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /App\.ApplicationLayout: .*size/)
   end
 
-  it 'fails when a declaration is added or removed' do
-    expect { edit_and_compile { %(#{_1}\nMxrb::RubyApp::Presentation.layout "App.Extra" do\nend\n) } }
-      .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /App\.Extra: adding or removing/)
+  it 'adds a layout and an independent snippet, and removes the unused layout after another export' do
+    source, app, file = export_project
+    File.write(file, File.read(file) + <<~RUBY)
+      Mxrb::RubyApp::Presentation.layout "App.Extra" do
+        placeholder "Main", parameter: "Main"
+      end
+      Mxrb::RubyApp::Presentation.snippet "App.Details" do
+        text "Detail", caption: "Reusable"
+      end
+    RUBY
+    built = compile(source, app)
+    expect(documents(built).keys).to include('Extra', 'Details')
+    again = File.join(@directory, 'again')
+    Mxrb::Exporter.new(built, again, mode: :ruby).export!
+    path = File.join(again, 'app/presentation/app.rb')
+    File.write(path, File.read(path).sub(/Mxrb::RubyApp::Presentation.layout "App.Extra" do\n.*?^end\n/m, ''))
+    rebuilt = Mxrb::RubyApp.compile(again, File.join(@directory, 'rebuilt/Shop.mpr'))
+    expect(documents(rebuilt).keys).not_to include('Extra')
+    expect(documents(rebuilt).keys).to include('Details')
+  end
+
+  it 'exports and edits secondary snippet translations independently through a second conversion' do
+    source, app, file = export_project
+    File.write(file, File.read(file) + <<~RUBY)
+      Mxrb::RubyApp::Presentation.snippet "App.Details" do
+        text "Detail", caption: "Reusable"
+      end
+    RUBY
+    seed = compile(source, app)
+    raw = documents(seed).fetch('Details')
+    Mxrb.open(source, readonly: false) do |project|
+      items = raw.fetch('Widgets').grep(Hash).first.dig('Content', 'Template', 'Items')
+      items << items.last.merge('$ID' => SecureRandom.uuid, 'LanguageCode' => 'pt_BR')
+      project.mpr.insert_unit(
+        container_uuid: project.modules.first.id, containment_name: 'Documents', contents_doc: raw
+      )
+    end
+    translated = File.join(@directory, 'translated')
+    Mxrb::Exporter.new(source, translated, mode: :ruby).export!
+    path = File.join(translated, 'app/presentation/app.rb')
+    code = File.read(path)
+    expect(code).to include('caption_translations:', '["pt_BR", "Reusable"]')
+    expect(Mxrb::PublicSourceAudit.new(translated)).to be_clean
+    File.write(path, code.sub('["pt_BR", "Reusable"]', '["pt_BR", "Reutilizável"]'))
+    expected = documents(source)
+    text = expected.fetch('Details').fetch('Widgets').grep(Hash).first.dig('Content', 'Template', 'Items')
+    text.last['Text'] = 'Reutilizável'
+    built = Mxrb::RubyApp.compile(translated, File.join(@directory, 'edited/Shop.mpr'))
+    expect(documents(built)).to eq(expected)
+    again = File.join(@directory, 'translated-again')
+    Mxrb::Exporter.new(built, again, mode: :ruby).export!
+    second = Mxrb::RubyApp.compile(again, File.join(@directory, 'second/Shop.mpr'))
+    expect(Mxrb.compare(built, second)).to be_identical
   end
 
   it 'fails on a kind it does not apply' do
@@ -116,13 +166,13 @@ RSpec.describe Mxrb::RubyApp::PresentationEdits do
       .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /App\.Thing: editing a layout/)
   end
 
-  it 'fails when a snippet changes its parameters' do
+  it 'rejects parameter edits for a snippet without its native baseline' do
     source, app, file = export_project
     declare_in_both(app, file, 'Mxrb::RubyApp::Presentation.snippet("App.Thing", parameters: []) { text "t" }')
     File.write(file, File.read(file).sub('parameters: []', 'parameters: [{ name: "Order" }]'))
 
     expect { compile(source, app) }
-      .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /App\.Thing: changing parameters/)
+      .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /App\.Thing: the document is not in the model/)
   end
 
   it 'fails when the document is not in the model' do
