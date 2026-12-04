@@ -8,6 +8,38 @@ testing Mendix project models (`.mpr`) without using MDL or `mxcli`.
 Ruby is the public interface. The official Mendix `mx`, `mxbuild` and Runtime
 remain optional external gates for compatibility and functional execution.
 
+## Recommended next steps
+
+`--recommend` prints a numbered workflow using the CLI manual's examples, without
+executing commands, loading `project.rb`, or contacting external services.
+
+```sh
+mxrb --recommend
+mxrb project inspect ./my-app --recommend
+mxrb export App.mpr my-app --mode ruby --recommend
+mxrb db up App.mpr --recommend
+mxrb generate project.rb build/App.mpr --recommend --json
+```
+
+An empty directory gets a creation, dependency installation, and run workflow.
+An MPR gets validation, exploration, and export steps. DSL and exported Ruby
+workspaces each have separate flows with and without a generated MPR. Existing DSL
+projects also get drift checks when an MPR is in the root; Ruby apps get dependency
+installation when unbuilt, execution, portability, generation, and validation.
+Discovery checks the current directory, ancestor editable
+projects, and paths supplied to the command, with MPRs in the root and `build/`.
+Multiple MPRs require an explicit choice instead of silently selecting one.
+
+Append `--recommend` to a command or subcommand to explore that path. Supplied
+paths are retained and missing arguments are completed with manual examples;
+adjust example names and versions to your project. Add `--json` for structured
+context, notes, steps, and alternative paths. Command flows identify `before`,
+`current`, and `after` stages. Refactorings show impact, preview, application, and
+verification separately; native exports generate into a working copy and include
+`mprcontents/` when present. Empty directories offer both DSL and Ruby paths.
+Detection only examines files: it does not run integrity, toolchain, or drift checks.
+Use `--help` for the full command options.
+
 ## Current capabilities
 
 - read and write MPR v1 and v2 projects;
