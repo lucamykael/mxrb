@@ -87,6 +87,16 @@ end
 
 SCAFFOLD_COMMANDS = (Mxrb::Scaffold::Help::COMMANDS.keys - ['design']).freeze
 
+if ARGV.include?('--recommend')
+  begin
+    recommendation = Mxrb::CLI::Recommend.new(ARGV)
+    puts(ARGV.include?('--json') ? JSON.pretty_generate(recommendation.to_h) : recommendation.render)
+  rescue ArgumentError => e
+    abort "[mxrb] #{e.message}"
+  end
+  exit
+end
+
 progress_disabled = ARGV.delete('--no-progress')
 command = ARGV.shift
 command = 'diagram-er' if command == 'domain-model'
