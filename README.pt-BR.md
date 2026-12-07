@@ -61,6 +61,39 @@ acesso é restrito a loopback e usa um papel somente leitura, salvo quando
 `--write` é solicitado explicitamente. Consulte
 [OQL e acesso SQL local](docs/pt-BR/oql-sql.md).
 
+## Sugestões de próximos passos
+
+`--recommend` mostra um fluxo numerado usando os exemplos do manual da CLI,
+sem executar comandos, carregar `project.rb` ou acessar serviços externos.
+
+```sh
+mxrb --recommend
+mxrb project inspect ./minha-app --recommend
+mxrb export App.mpr minha-app --mode ruby --recommend
+mxrb db up App.mpr --recommend
+mxrb generate project.rb build/App.mpr --recommend --json
+```
+
+Sem projeto, sugere criação, instalação de dependências e execução. Com um MPR,
+sugere validação, exploração e exportação. Projetos DSL e aplicações Ruby têm
+fluxos distintos com e sem MPR gerado. Na DSL, há checagem de drift quando existe
+MPR na raiz; no Ruby, instalação de dependências quando ainda não há MPR,
+execução, portabilidade, geração e validação.
+A busca considera o diretório atual, seus ancestrais com um projeto
+editável e os caminhos informados no comando; MPRs são procurados na raiz e em `build/`.
+Se houver vários MPRs, pede que você escolha um, sem selecionar silenciosamente.
+
+Acrescente `--recommend` ao comando ou subcomando do caminho que deseja explorar.
+Os passos preservam caminhos informados e completam argumentos ausentes com
+exemplos do manual; ajuste nomes e versões ao seu projeto. `--json` apresenta
+o contexto, as observações, os passos e os caminhos alternativos em formato estruturado.
+Os fluxos por comando distinguem as etapas `before`, `current` e `after`.
+Refatorações separam impacto, prévia, aplicação e conferência; exportações nativas
+geram sobre uma cópia de trabalho, incluindo `mprcontents/` quando presente.
+Pastas vazias oferecem os caminhos DSL e Ruby. A detecção apenas observa arquivos:
+não executa checagens de integridade, toolchain ou drift. `--help` continua mostrando
+todas as opções de cada comando.
+
 ## Ruby DSL
 
 ```ruby
