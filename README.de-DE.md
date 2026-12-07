@@ -5,6 +5,40 @@
 MXRB ist ein Ruby-First-Werkzeug zum Lesen, Schreiben, Exportieren, Validieren
 und Testen von Mendix-Projekten (`.mpr`) ohne MDL oder `mxcli`.
 
+## Empfohlene nächste Schritte
+
+`--recommend` zeigt einen nummerierten Ablauf anhand der Beispiele des CLI-Handbuchs,
+ohne Befehle auszuführen, `project.rb` zu laden oder externe Dienste aufzurufen.
+
+```sh
+mxrb --recommend
+mxrb project inspect ./meine-app --recommend
+mxrb export App.mpr meine-app --mode ruby --recommend
+mxrb db up App.mpr --recommend
+mxrb generate project.rb build/App.mpr --recommend --json
+```
+
+Ohne Projekt werden Erstellung, Installation der Abhängigkeiten und Start empfohlen.
+Bei einem MPR folgen Validierung, Erkundung und Export. DSL- und Ruby-Projekte erhalten
+unterschiedliche Abläufe mit und ohne generiertes MPR. DSL-Projekte bekommen
+Drift-Prüfungen, wenn ein MPR im Projektverzeichnis liegt; Ruby-Anwendungen erhalten
+gegebenenfalls die Installation der Abhängigkeiten sowie Start, Portabilitätsprüfung,
+Generierung und Validierung. Die Erkennung berücksichtigt das aktuelle Verzeichnis,
+übergeordnete bearbeitbare Projekte und angegebene Pfade; MPRs werden im
+Projektverzeichnis und in `build/` gesucht. Bei mehreren MPRs muss eine Datei
+ausdrücklich gewählt werden.
+
+Mit `--recommend` an einem Befehl oder Unterbefehl lässt sich ein bestimmter Ablauf
+erkunden. Angegebene Pfade bleiben erhalten; fehlende Argumente werden durch
+Handbuchbeispiele ergänzt. Beispielnamen und Versionen sind an das Projekt anzupassen.
+`--json` liefert Kontext, Hinweise, Schritte und alternative Abläufe als strukturierte Daten.
+Befehlsabläufe unterscheiden `before`, `current` und `after`. Refactorings trennen
+Auswirkungsanalyse, Vorschau, Anwendung und Prüfung. Native Exporte werden in eine
+Arbeitskopie generiert, einschließlich `mprcontents/`, wenn vorhanden. Leere
+Verzeichnisse bieten sowohl DSL- als auch Ruby-Pfade. Die Erkennung untersucht nur
+Dateien; Integrität, Toolchain und Drift werden dabei nicht geprüft.
+`--help` zeigt weiterhin sämtliche Befehlsoptionen.
+
 ## Funktionen
 
 - tiefes Lesen und Schreiben von MPR v1/v2;

@@ -2,7 +2,7 @@
 
 module Mxrb
   module CLI
-    # Central command catalog used by the welcome screen, --help and --commands.
+    # Central command catalog used by the welcome screen, help and recommendations.
     # A single catalog keeps discovery text consistent with command dispatch.
     # rubocop:disable Metrics
     module Help
@@ -357,6 +357,7 @@ module Mxrb
           lines << format('  %-24s %s', command.example, command.summary)
         end
         lines.concat(['', 'Use `mxrb --help` for guided examples or `mxrb --commands` for every command.'])
+        lines << 'Use `mxrb --recommend` for a workflow based on your project.'
         lines.join("\n")
       end
 
@@ -380,6 +381,8 @@ module Mxrb
             mxrb tree App.mpr
 
           Discovery:
+            mxrb --recommend        Suggest steps based on the current project
+            mxrb COMMAND --recommend  Follow a specific command path without executing it
             mxrb --commands          List every top-level command
             mxrb COMMAND --help     Explain one command with an example
             mxrb GROUP --commands  List subcommands in a group
@@ -402,6 +405,10 @@ module Mxrb
       end
 
       def command(path)
+        "#{command_details(path)}\n\nAppend --recommend for a contextual workflow (no commands are executed)."
+      end
+
+      def command_details(path)
         parts = Array(path).map(&:to_s)
         parts[0] = 'diagram-er' if parts.first == 'domain-model'
         name = parts.first
