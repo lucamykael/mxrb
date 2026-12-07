@@ -63,7 +63,7 @@ desenvolvimento encaminha `/api` ao Ruby e recarrega alterações. Foram verific
 os 28 testes Studio, o contrato do build, os fluxos Chromium de domínio,
 catálogo, UML e Studio, e o servidor de desenvolvimento. As aplicações Ruby
 exportadas mantêm seu próprio frontend Vite; a troca cobre o workspace modeler.
-Dependabot diário e auditoria completa permanecem ativos.
+A auditoria completa de dependências permanece ativa.
 
 ## Desempenho
 
