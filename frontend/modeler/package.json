@@ -12,7 +12,7 @@
     "test:build": "node --test test/build/*.test.mjs"
   },
   "dependencies": {
-    "mermaid": "12.3.0",
+    "mermaid": "12.4.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
