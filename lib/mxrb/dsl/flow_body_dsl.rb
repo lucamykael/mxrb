@@ -392,6 +392,15 @@ module Mxrb
         _acts << { type: :return_event, expression: '' }
       end
 
+      # Ends this path at a node another path already declared and labelled with
+      # as_node. Both paths then share that node and everything after it.
+      def continue_at(reference)
+        value = reference.to_s
+        raise ArgumentError, 'flow node reference cannot be empty' if value.empty?
+
+        _acts << { type: :continue_at, target: value }
+      end
+
       def error_event
         _acts << { type: :error_event }
       end

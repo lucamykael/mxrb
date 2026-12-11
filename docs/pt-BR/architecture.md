@@ -305,11 +305,10 @@ necessários estiverem representados pelo DSL. Sem a baseline nativa
 Esses limites não são os únicos. Em um projeto real, a reconstrução sem
 baseline não é equivalente ao original. Medição de 11/12/2026 no projeto
 público Sudoku (11.12.1), removendo `native_units.json` da exportação em modo
-Mendix: com a baseline, 0 diferenças estruturais; sem ela, 2.983 diferenças,
+Mendix: com a baseline, 0 diferenças estruturais; sem ela, 2.903 diferenças,
 concentradas em corpos de microflows e nanoflows, metadados do domínio e
-metadados de módulos do Marketplace. O resultado passa em `mxrb validate`, mas
-o MxBuild 11.12.1 o reprova com um erro de consistência (nome de variável
-duplicado em um microflow).
+metadados de módulos do Marketplace. O resultado passa em `mxrb validate` e o
+MxBuild 11.12.1 gera o pacote, mas o modelo não é igual ao original.
 
 Nenhum gate mede a reconstrução sem baseline; `script/validate_ruby_app` e
 `script/validate_matrix` reconstroem com ela. Para editar um projeto

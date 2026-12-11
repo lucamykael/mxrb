@@ -103,11 +103,10 @@ Ein Rebuild ohne native Baseline (`.mxrb/native_units.json`) hat diese Grenzen:
 Das sind nicht die einzigen Grenzen. Bei einem realen Projekt ist ein Rebuild
 ohne Baseline dem Original nicht gleichwertig. Messung vom 11.12.2026 mit dem
 öffentlichen Sudoku-Projekt (11.12.1), ohne `native_units.json` im Export des
-Mendix-Modus: mit Baseline 0 strukturelle Unterschiede; ohne sie 2.983
+Mendix-Modus: mit Baseline 0 strukturelle Unterschiede; ohne sie 2.903
 Unterschiede, vor allem in Microflow- und Nanoflow-Rümpfen, Domänen-Metadaten
-und Metadaten von Marketplace-Modulen. Das Ergebnis besteht `mxrb validate`,
-aber MxBuild 11.12.1 lehnt es mit einem Konsistenzfehler ab (doppelter
-Variablenname in einem Microflow).
+und Metadaten von Marketplace-Modulen. Das Ergebnis besteht `mxrb validate` und
+MxBuild 11.12.1 erzeugt das Paket, aber das Modell gleicht dem Original nicht.
 
 Kein Gate misst den Rebuild ohne Baseline; `script/validate_ruby_app` und
 `script/validate_matrix` rekonstruieren mit ihr. Wer ein bestehendes Projekt

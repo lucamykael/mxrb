@@ -19,6 +19,12 @@ module Mxrb
         Microflows$MicroflowParameter
       ].freeze
 
+      # A lone end event repeated on each path declares nothing, so only nodes that
+      # can declare variables are worth joining.
+      JOIN_TARGET_TYPES = %w[
+        Microflows$ActionActivity Microflows$ExclusiveSplit Microflows$InheritanceSplit Microflows$LoopedActivity
+      ].freeze
+
       EDITABLE_ACTION_TYPES = %w[
         Microflows$CreateObjectAction
         Microflows$CreateChangeAction
@@ -319,17 +325,69 @@ module Mxrb
 
         endpoint_refs ||= annotation_flow_endpoint_refs(objects, flows)
         emitted_refs ||= {}
-        lines = annotation_dsl_lines(objects, indent, endpoint_refs, emitted_refs)
-        linearize_flow(
-          start['$ID'], fwd_map, err_map, by_id, flows, {}, lines, indent, nil,
-          endpoint_refs, emitted_refs
-        )
+        lines = joined_flow_lines(start['$ID'], fwd_map, err_map, by_id, flows, indent, endpoint_refs, emitted_refs)
         if !nested && (endpoint_refs.values - emitted_refs.keys).any?
           raise SerializationError, 'annotation flow references a node outside the exported graph'
         end
 
         lines.concat(annotation_flow_dsl_lines(flows, endpoint_refs, indent)) unless nested
         lines
+      end
+
+      # A merge that two unstructured paths reach is one node in the model. Writing
+      # its tail once per path would declare the same variables twice, which
+      # Mendix refuses, so every later arrival continues at the first one.
+      def joined_flow_lines(start_id, fwd, err, by_id, flows, indent, endpoint_refs, emitted_refs)
+        outer_joins = @flow_joins
+        targets = {}
+        loop do
+          refs = endpoint_refs.dup
+          emitted = emitted_refs.dup
+          @flow_joins = { targets: targets, visits: Hash.new(0), arrived: {}, refs: refs }
+          lines = annotation_dsl_lines(by_id.values, indent, refs, emitted)
+          linearize_flow(start_id, fwd, err, by_id, flows, {}, lines, indent, nil, refs, emitted)
+          repeated = @flow_joins[:visits].select { |id, count| count > 1 && !targets.key?(id) }.keys
+          merge_id = repeated.find { join_target(_1, fwd, by_id) }
+          unless merge_id
+            endpoint_refs.replace(refs)
+            emitted_refs.replace(emitted)
+            return lines
+          end
+          targets[merge_id] = join_target(merge_id, fwd, by_id)
+        end
+      ensure
+        @flow_joins = outer_joins
+      end
+
+      def join_target(merge_id, fwd, by_id)
+        cursor = merge_id
+        visited = {}
+        while by_id[cursor]&.fetch('$Type') == 'Microflows$ExclusiveMerge' && !visited[cursor]
+          visited[cursor] = true
+          cursor = (fwd[cursor] || []).first&.dig(:to)
+        end
+        cursor if JOIN_TARGET_TYPES.include?(by_id[cursor]&.fetch('$Type'))
+      end
+
+      # Returns the reference to continue at when this merge was already written.
+      def join_arrival(merge_id)
+        joins = @flow_joins ||= { targets: {}, visits: Hash.new(0), arrived: {}, refs: {} }
+        joins[:visits][merge_id] += 1
+        target = joins[:targets][merge_id]
+        return unless target
+
+        refs = joins[:refs]
+        refs[target] ||= unused_join_reference(refs)
+        return refs[target] if joins[:arrived][merge_id]
+
+        joins[:arrived][merge_id] = true
+        nil
+      end
+
+      def unused_join_reference(refs)
+        number = 1
+        number += 1 while refs.value?("join_#{number}")
+        "join_#{number}"
       end
 
       def annotation_dsl_lines(objects, indent, endpoint_refs = {}, emitted_refs = {})
@@ -468,14 +526,23 @@ module Mxrb
             next_id  = (fwd[cursor] || []).first&.dig(:to)
             error_to = err[cursor]
             if error_to
+              # The main path is read first, so a tail both paths share stays in it
+              # and the error path is the one that continues there.
+              rescue_seen = seen.dup
+              rest = []
+              linearize_flow(
+                next_id, fwd, err, by_id, graph_flows, seen, rest, indent, stop_at, endpoint_refs, emitted_refs
+              )
               rescue_lines = []
               linearize_flow(
                 error_to, fwd, err, by_id, graph_flows,
-                seen.dup, rescue_lines, indent + 2, nil, endpoint_refs, emitted_refs
+                rescue_seen, rescue_lines, indent + 2, nil, endpoint_refs, emitted_refs
               )
               lines << "#{' ' * indent}#{rescue_header(obj)}"
               lines.concat(rescue_lines)
               lines << "#{' ' * indent}end"
+              lines.concat(rest)
+              break
             end
             cursor = next_id
 
@@ -499,6 +566,10 @@ module Mxrb
             cursor = merge_id
 
           when 'Microflows$ExclusiveMerge'
+            if (reference = join_arrival(cursor))
+              lines << "#{' ' * indent}continue_at #{ruby(reference)}"
+              break
+            end
             cursor = (fwd[cursor] || []).first&.dig(:to)
 
           when 'Microflows$InheritanceSplit'

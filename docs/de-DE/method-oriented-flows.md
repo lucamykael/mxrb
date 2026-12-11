@@ -38,6 +38,28 @@ Fallwerte akzeptiert `decide` etwa `cases: [['ready', :process], ['new', :prepar
 Regelentscheidungen behalten die Reihenfolge ihrer Argumente; Typentscheidungen
 behalten die Typen und den Standardzweig.
 
+Erreichen zwei Pfade, die nicht die Zweige derselben Entscheidung sind, dieselbe
+Aktivität, etwa ein Fehlerpfad und ein Zweig, wird die Aktivität einmal geschrieben.
+Der Pfad, der sie deklariert, markiert sie mit `as_node`; jeder andere Pfad endet
+mit `continue_at`:
+
+```ruby
+def create_feedback
+  create_object 'Feedback.Feedback', as: :NewFeedback
+  as_node 'join_1'
+  return_value '$NewFeedback'
+end
+
+def handle_error
+  continue_at 'join_1'
+end
+```
+
+Das erzeugte Modell enthält eine Aktivität hinter einer Zusammenführung, wie
+Studio Pro sie zeichnet. Stünde die Aktivität in jedem Pfad, würde ihre Variable
+zweimal deklariert, was Mendix ablehnt. `continue_at` braucht eine Markierung im
+selben Flow und einen vorangehenden Schritt oder Zweig auf seinem eigenen Pfad.
+
 Services registrieren ihre vollständig definierten Methoden mit
 `flow :microflow, main: :main_line`; `:nanoflow` und `:rule` funktionieren ebenso.
 Der Mendix-Export nutzt
