@@ -61,10 +61,10 @@ Dateien; Integrität, Toolchain und Drift werden dabei nicht geprüft.
   Ruby-Projekts, typisierte Bearbeitung mit Rückgängig, Ruby/Mendix-Synchronisierung
   mit Konfliktlösung und koordiniertes Schreiben des MPR ([Protokoll](docs/de-DE/studio-backend.md)).
 
-Die Matrix bewahrt Mendix-5.21–11.12-Projekte strukturell. Eine exakte native
-Mendix-5-Prüfung erfordert weiterhin Windows/Studio Pro und ist eine
-ausdrückliche MXRB-Einschränkung; sie gehört nicht zum direkten automatischen
-Toolchain-Gate.
+Die Matrix bewahrt Mendix-5.21–11.12-Projekte strukturell. Die exakte native
+Mendix-5-Prüfung läuft in der CI mit dem offiziellen MxBuild 5.21.4 auf einem
+Windows-Runner; sie umfasst Kompilierung und Paketierung, ist kein
+verpflichtender Merge-Check und enthält keine Runtime-Abnahme.
 
 ## Voraussetzungen
 

@@ -387,9 +387,12 @@ Projetos graváveis mantêm um cache do índice semântico identificado por
 fingerprint. `mxrb cache status`, `warm` e `clear` expõem métricas e manutenção;
 a troca usa upsert antes da limpeza da entrada antiga.
 
-A validação nativa exata do Mendix 5 continua dependente de Windows/Studio Pro.
-Ela fica documentada como limitação legada remota e não é um gate atual de
-entrega.
+A validação nativa exata do Mendix 5 roda no CI: o MxBuild 5.21.4 oficial
+empacota a fixture pública armazenada e a reconstruída em um runner Windows,
+toda semana e nos PRs que tocam os caminhos de exportação e escrita. Ela exige
+Windows, porque o MxBuild 5.21.4 não executa em Linux, e não é um check
+obrigatório para merge. A prova cobre compilação e empacotamento; não há
+aceitação de Runtime para o Mendix 5.
 
 ### Reconciliação do ciclo de vida Docker
 

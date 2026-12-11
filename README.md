@@ -75,9 +75,9 @@ Use `--help` for the full command options.
 
 The public validation matrix currently covers structural v1/v2 round trips
 from Mendix 5.21 through 11.12 and official MxBuild checks where the native
-toolchain is supported. Exact Mendix 5 validation still depends on
-Windows/Studio Pro and remains a documented legacy limitation, but it is not a
-current delivery gate. See
+toolchain is supported. Exact Mendix 5 validation runs in CI with the official
+MxBuild 5.21.4 on a Windows runner; it covers compilation and packaging, is
+not a required merge check and includes no Runtime acceptance. See
 [the validation matrix](docs/en-US/validation-matrix.md) for the exact evidence and
 confidence boundaries.
 
