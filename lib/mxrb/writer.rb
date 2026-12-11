@@ -7009,17 +7009,13 @@ module Mxrb
       prev_id = start_id
       x = 190
 
-      # Separate rescue_all from regular items (rescue_all must be last)
-      main_items   = executable_body.reject { _1[:type].to_sym == :rescue_all }
-      rescue_block = executable_body.find   { _1[:type].to_sym == :rescue_all }
-
-      main_items.each_with_index do |activity, i|
-        is_last    = i == main_items.size - 1
-        error_type = rescue_block && is_last ? rescue_error_type(rescue_block) : 'None'
-        prev_id, x = process_activity(activity, prev_id, objects, flows, x, 100, error_type: error_type)
+      # An error path belongs to the step declared right before it.
+      error_paths = []
+      root_flow_steps(executable_body).each do |activity, handler|
+        error_type = handler ? rescue_error_type(handler) : 'None'
+        prev_id, x = process_activity(activity, prev_id, objects, flows, x, 100, error_type: error_type) if activity
+        error_paths << [handler, prev_id] if handler
       end
-
-      last_main_id = prev_id
 
       return_reference = return_node_ref.to_s
       end_id = if return_reference.empty?
@@ -7035,54 +7031,8 @@ module Mxrb
         flows << sequence_flow_doc(prev_id, end_id)
       end
 
-      if rescue_block
-        x_err   = 190
-        y_err   = 250
-        err_pid = last_main_id
-        terminal = false
-        Array(rescue_block[:activities]).each_with_index do |act, i|
-          if act[:type].to_sym == :continue_at
-            terminal = true
-            flows << flow_join_arrival(err_pid, act, error: i.zero?)
-            break
-          end
-          act_id = flow_node_id(act)
-          object = case act[:type].to_sym
-                   when :return_event
-                     terminal = true
-                     flow_object_doc(
-                       act_id, 'Microflows$EndEvent', x_err, y_err, '20;20'
-                     ).merge('Documentation' => '', 'ReturnValue' => act[:expression].to_s)
-                   when :error_event
-                     terminal = true
-                     flow_object_doc(act_id, 'Microflows$ErrorEvent', x_err, y_err, '20;20')
-                   when :continue_event
-                     terminal = true
-                     flow_object_doc(act_id, 'Microflows$ContinueEvent', x_err, y_err, '20;20')
-                   when :break_event
-                     terminal = true
-                     flow_object_doc(act_id, 'Microflows$BreakEvent', x_err, y_err, '20;20')
-                   else
-                     build_activity(act, act_id, x_err, y_err)
-                   end
-          objects << object
-          if i.zero?
-            error_flow = sequence_flow_doc(err_pid, act_id)
-            mark_error_flow!(error_flow)
-            flows << error_flow
-          else
-            flows << sequence_flow_doc(err_pid, act_id)
-          end
-          err_pid = act_id
-          x_err  += 140
-        end
-        unless terminal
-          err_end_id = SecureRandom.uuid
-          objects << flow_object_doc(
-            err_end_id, 'Microflows$EndEvent', x_err, y_err, '20;20'
-          ).merge('Documentation' => '', 'ReturnValue' => '')
-          flows << sequence_flow_doc(err_pid, err_end_id)
-        end
+      error_paths.each_with_index do |(handler, origin_id), index|
+        build_root_rescue(handler, origin_id, objects, flows, 250 + (index * 150))
       end
 
       node_ids = flow_node_references(executable_graph)
@@ -7093,6 +7043,74 @@ module Mxrb
     ensure
       @flow_graph_identity = previous_identity
       @flow_joins = previous_joins
+    end
+
+    # Pairs every root step with the error path declared after it. An error path
+    # declared before any step keeps its former meaning: it belongs to the last one.
+    def root_flow_steps(body)
+      steps = []
+      leading = nil
+      body.each do |activity|
+        if activity[:type].to_sym != :rescue_all
+          steps << [activity, nil]
+        elsif steps.empty?
+          leading ||= activity
+        else
+          steps.last[1] ||= activity
+        end
+      end
+      return [[nil, leading]] if leading && steps.empty?
+
+      steps.last[1] ||= leading if leading
+      steps
+    end
+
+    def build_root_rescue(rescue_block, err_pid, objects, flows, y_err)
+      x_err = 190
+      terminal = false
+      Array(rescue_block[:activities]).each_with_index do |act, i|
+        if act[:type].to_sym == :continue_at
+          terminal = true
+          flows << flow_join_arrival(err_pid, act, error: i.zero?)
+          break
+        end
+        act_id = flow_node_id(act)
+        object = case act[:type].to_sym
+                 when :return_event
+                   terminal = true
+                   flow_object_doc(
+                     act_id, 'Microflows$EndEvent', x_err, y_err, '20;20'
+                   ).merge('Documentation' => '', 'ReturnValue' => act[:expression].to_s)
+                 when :error_event
+                   terminal = true
+                   flow_object_doc(act_id, 'Microflows$ErrorEvent', x_err, y_err, '20;20')
+                 when :continue_event
+                   terminal = true
+                   flow_object_doc(act_id, 'Microflows$ContinueEvent', x_err, y_err, '20;20')
+                 when :break_event
+                   terminal = true
+                   flow_object_doc(act_id, 'Microflows$BreakEvent', x_err, y_err, '20;20')
+                 else
+                   build_activity(act, act_id, x_err, y_err)
+                 end
+        objects << object
+        if i.zero?
+          error_flow = sequence_flow_doc(err_pid, act_id)
+          mark_error_flow!(error_flow)
+          flows << error_flow
+        else
+          flows << sequence_flow_doc(err_pid, act_id)
+        end
+        err_pid = act_id
+        x_err  += 140
+      end
+      return if terminal
+
+      err_end_id = SecureRandom.uuid
+      objects << flow_object_doc(
+        err_end_id, 'Microflows$EndEvent', x_err, y_err, '20;20'
+      ).merge('Documentation' => '', 'ReturnValue' => '')
+      flows << sequence_flow_doc(err_pid, err_end_id)
     end
 
     # Each node a continue_at names gets a merge in front of it, so the paths
