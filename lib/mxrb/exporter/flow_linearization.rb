@@ -501,6 +501,18 @@ module Mxrb
         value
       end
 
+      # A type that names an enumeration or an entity keeps that name.
+      def created_variable_type(type)
+        kind = type['$Type'].to_s.delete_prefix('DataTypes$').delete_suffix('Type')
+        case kind
+        when '' then nil
+        when 'Enumeration' then "enum_of(#{ruby(type['Enumeration'].to_s)})"
+        when 'Object' then "object_of(#{ruby(type['Entity'].to_s)})"
+        when 'List' then "list_of(#{ruby(type['Entity'].to_s)})"
+        else symbol(kind)
+        end
+      end
+
       # Activities with an error: option already say it in their own line.
       def continues_on_error?(activity, line)
         activity.dig('Action', 'ErrorHandlingType') == 'Continue' && !line.include?('error: :continue')

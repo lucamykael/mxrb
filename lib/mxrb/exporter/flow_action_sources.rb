@@ -91,11 +91,10 @@ module Mxrb
             pad, 'call_microflow', "#{ruby(call['Microflow'])}#{as_a}#{result_a}", params
           )
         when 'Microflows$CreateVariableAction'
-          type = action.dig('VariableType', '$Type').to_s
-          type = type.delete_prefix('DataTypes$').delete_suffix('Type')
           value = action['InitialValue']
           value_a = value.nil? || value.to_s.empty? ? '' : ", value: #{ruby_val(value)}"
-          type_a = type.empty? ? '' : ", type: #{symbol(type)}"
+          type = created_variable_type(action['VariableType'] || {})
+          type_a = type ? ", type: #{type}" : ''
           "#{pad}create_variable :#{action['VariableName']}#{type_a}#{value_a}"
         when 'Microflows$ChangeVariableAction'
           "#{pad}change_variable :#{action['ChangeVariableName']}, to: #{ruby_val(action['Value'])}"

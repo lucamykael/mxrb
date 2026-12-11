@@ -294,6 +294,21 @@ that matches documents of different kinds, is refused. A folder whose own name
 contains a slash is given as a list: `folder ["Docs", "In/Out"], :Readme`. The export writes one line per
 document, so folders survive a rebuild without the native baseline.
 
+## Variable types and page actions
+
+A created variable takes a primitive type, or names what it holds:
+
+```ruby
+create_variable :State, type: enum_of("Sales.Status"), value: "Sales.Status.Open"
+create_variable :Current, type: object_of("Sales.Order"), value: "$Order"
+create_variable :Others, type: list_of("Sales.Order"), value: "empty"
+create_variable :Label, type: :string, value: "''"
+```
+
+The export writes the same forms, so the enumeration or entity survives a
+rebuild made from the Ruby alone. A page action named without its module, such
+as `on_click microflow: :Save`, is a document of the module of the page.
+
 ## Native baseline and editable deep structures
 
 `mxrb export` writes `.mxrb/native_units.json` with the original BSON payloads

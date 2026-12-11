@@ -82,10 +82,43 @@ module Mxrb
         end
       end
 
+      def flow_type(value)
+        spec = value.to_h.transform_keys(&:to_sym)
+        kind = spec.fetch(:kind).to_sym
+        kind = :datetime if %i[DateTime date_time].include?(kind)
+        native = {
+          void: 'Void', boolean: 'Boolean', string: 'String', integer: 'Integer',
+          long: 'Integer', decimal: 'Decimal', float: 'Float', datetime: 'DateTime',
+          object: 'Object', list: 'List', enumeration: 'Enumeration'
+        }.fetch(kind) { raise ArgumentError, "unsupported flow data type #{kind.inspect}" }
+        document = {
+          '$ID' => spec[:id].to_s.empty? ? SecureRandom.uuid : spec[:id].to_s,
+          '$Type' => "DataTypes$#{native}Type"
+        }
+        document['Entity'] = spec.fetch(:entity, '').to_s if %i[object list].include?(kind)
+        document['Enumeration'] = spec.fetch(:enumeration).to_s if kind == :enumeration
+        document
+      end
+
+      def object_of(entity, id: nil)
+        flow_type({ kind: :object, entity:, id: })
+      end
+
+      def list_of(entity, id: nil)
+        flow_type({ kind: :list, entity:, id: })
+      end
+
+      def enum_of(enumeration, id: nil)
+        flow_type({ kind: :enumeration, enumeration:, id: })
+      end
+
+      # type: is a primitive such as :string, or enum_of / object_of / list_of.
+      # The identifier of a built type is left out: it is new on every run, and
+      # the body of a flow has to read the same each time.
       def create_variable(name, type: nil, value: nil)
         _acts << {
           type: :create_variable, variable: name.to_s,
-          variable_type: type&.to_s, value: value
+          variable_type: type.is_a?(Hash) ? type.except('$ID') : type&.to_s, value: value
         }
       end
 
