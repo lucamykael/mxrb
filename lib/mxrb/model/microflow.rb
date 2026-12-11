@@ -72,7 +72,7 @@ module Mxrb
         # MXRB writer embeds parameters inside ObjectCollection.Objects
         obj_col = doc['ObjectCollection'] || {}
         all_objects = parse_array(obj_col['Objects'] || obj_col['objects'] || obj_col)
-        all_objects.select { |o| o.is_a?(Hash) && (o['$Type'] || o["\$Type"]) == 'Microflows$MicroflowParameter' }
+        all_objects.select { |o| o.is_a?(Hash) && o['$Type'] == 'Microflows$MicroflowParameter' }
       end
 
       def serialize_parameters

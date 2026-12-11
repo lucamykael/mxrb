@@ -38,7 +38,7 @@ Gem::Specification.new do |s|
 
   s.add_development_dependency "benchmark", "~> 0.5"
   s.add_development_dependency "rspec",     "~> 3.13"
-  s.add_development_dependency "rubocop",   "~> 1.65"
+  s.add_development_dependency "rubocop",   "~> 1.93.0"
 
   # Optional: semantic vector search. Install to enable Index#semantic_search
   # with sqlite-vec KNN. The native gem does not publish every architecture

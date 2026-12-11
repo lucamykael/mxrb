@@ -511,11 +511,11 @@ module Mxrb
                 edge[:to], fwd, err, by_id, graph_flows, seen.dup,
                 branch_lines, indent + 4, merge_id, endpoint_refs, emitted_refs
               )
-              if edge[:case_val].to_s.empty?
-                lines << "#{' ' * (indent + 2)}otherwise do"
-              else
-                lines << "#{' ' * (indent + 2)}on_type #{ruby(edge[:case_val])} do"
-              end
+              lines << if edge[:case_val].to_s.empty?
+                         "#{' ' * (indent + 2)}otherwise do"
+                       else
+                         "#{' ' * (indent + 2)}on_type #{ruby(edge[:case_val])} do"
+                       end
               lines.concat(branch_lines)
               lines << "#{' ' * (indent + 2)}end"
             end

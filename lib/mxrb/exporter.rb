@@ -541,7 +541,7 @@ module Mxrb
         args << "description: #{ruby(description)}" unless description.empty?
         "module_role #{args.join(', ')}"
       end
-      source = (['# frozen_string_literal: true', ''] + roles).join("\n") + "\n"
+      source = "#{(['# frozen_string_literal: true', ''] + roles).join("\n")}\n"
       write(File.join(root, 'security', 'security.rb'), source)
     end
 

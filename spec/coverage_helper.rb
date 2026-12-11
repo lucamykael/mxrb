@@ -13,7 +13,7 @@ module MxrbCoverage
 
   def report
     root = File.expand_path('..', __dir__)
-    library = File.join(root, 'lib') + '/'
+    library = "#{File.join(root, 'lib')}/"
     measured = Coverage.result(stop: false, clear: false).select do |path, _|
       path.start_with?(library)
     end

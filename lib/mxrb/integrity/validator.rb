@@ -109,10 +109,10 @@ module Mxrb
       end
 
       def validate_doc_identity(unit, doc)
-        type = doc['$Type'] || doc["\$Type"]
+        type = doc['$Type']
         add_error("unit #{unit['UnitID']} missing $Type") if type.to_s.empty?
 
-        doc_id = IO::BsonCodec.extract_id(doc['$ID'] || doc["\$ID"])
+        doc_id = IO::BsonCodec.extract_id(doc['$ID'])
         if doc_id.to_s.empty?
           add_error("unit #{unit['UnitID']} missing $ID")
         elsif doc_id != unit['UnitID']

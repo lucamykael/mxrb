@@ -24,7 +24,7 @@ module Mxrb
 
       def self.from_bson(doc, _domain_model_id = nil, _mpr = nil)
         a                  = new
-        a.id               = IO::BsonCodec.extract_id(doc['$ID'] || doc["\$ID"])
+        a.id               = IO::BsonCodec.extract_id(doc['$ID'])
         a.name             = doc['Name'] || doc['name']
         a.documentation    = doc['Documentation'] || doc['documentation'] || ''
         # ParentID = FROM entity (counter-intuitive — see class comment)

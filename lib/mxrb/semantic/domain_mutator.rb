@@ -78,7 +78,7 @@ module Mxrb
 
           doc      = @project.parse_bson(raw)
           entities = DomainMutator.extract_entities(doc)
-          entity_doc = entities.find { IO::BsonCodec.extract_id(_1['$ID'] || _1["\$ID"]) == @entity_id }
+          entity_doc = entities.find { IO::BsonCodec.extract_id(_1['$ID']) == @entity_id }
           raise ArgumentError, "entity #{@entity_name.inspect} not found in domain model" unless entity_doc
 
           attrs = DomainMutator.extract_attributes(entity_doc)
@@ -142,7 +142,7 @@ module Mxrb
 
           doc        = @project.parse_bson(raw)
           entities   = DomainMutator.extract_entities(doc)
-          entity_doc = entities.find { IO::BsonCodec.extract_id(_1['$ID'] || _1["\$ID"]) == @entity_id }
+          entity_doc = entities.find { IO::BsonCodec.extract_id(_1['$ID']) == @entity_id }
           raise ArgumentError, 'entity not found' unless entity_doc
 
           attrs = DomainMutator.extract_attributes(entity_doc)
@@ -196,7 +196,7 @@ module Mxrb
 
           doc        = @project.parse_bson(raw)
           entities   = DomainMutator.extract_entities(doc)
-          entity_doc = entities.find { IO::BsonCodec.extract_id(_1['$ID'] || _1["\$ID"]) == @entity_id }
+          entity_doc = entities.find { IO::BsonCodec.extract_id(_1['$ID']) == @entity_id }
           raise ArgumentError, 'entity not found' unless entity_doc
 
           attrs    = DomainMutator.extract_attributes(entity_doc)
@@ -326,7 +326,7 @@ module Mxrb
           doc      = @project.parse_bson(raw)
           entities = DomainMutator.extract_entities(doc)
           before_size = entities.size
-          entities.reject! { IO::BsonCodec.extract_id(_1['$ID'] || _1["\$ID"]) == @entity_id }
+          entities.reject! { IO::BsonCodec.extract_id(_1['$ID']) == @entity_id }
           raise ArgumentError, "entity #{@entity_name.inspect} not found" if entities.size == before_size
 
           entities_key = DomainMutator.entities_key(doc)
@@ -438,7 +438,7 @@ module Mxrb
         key      = entities_key(domain_doc)
         entities = IO::BsonCodec.parse_array(domain_doc[key])[:items]
         updated  = entities.map do |e|
-          IO::BsonCodec.extract_id(e['$ID'] || e["\$ID"]) == entity_id ? updated_entity_doc : e
+          IO::BsonCodec.extract_id(e['$ID']) == entity_id ? updated_entity_doc : e
         end
         domain_doc[key] = IO::BsonCodec.build_array(updated)
       end

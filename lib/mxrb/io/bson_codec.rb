@@ -21,11 +21,11 @@ module Mxrb
         return nil unless blob.is_a?(String) && blob.bytesize == 16
 
         b = blob.bytes
-        p1 = b[0..3].reverse.map { '%02x' % _1 }.join
-        p2 = b[4..5].reverse.map { '%02x' % _1 }.join
-        p3 = b[6..7].reverse.map { '%02x' % _1 }.join
-        p4 = b[8..9].map { '%02x' % _1 }.join
-        p5 = b[10..15].map { '%02x' % _1 }.join
+        p1 = b[0..3].reverse.map { format('%02x', _1) }.join
+        p2 = b[4..5].reverse.map { format('%02x', _1) }.join
+        p3 = b[6..7].reverse.map { format('%02x', _1) }.join
+        p4 = b[8..9].map { format('%02x', _1) }.join
+        p5 = b[10..15].map { format('%02x', _1) }.join
         "#{p1}-#{p2}-#{p3}-#{p4}-#{p5}"
       end
 

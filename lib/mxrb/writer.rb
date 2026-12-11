@@ -7048,7 +7048,7 @@ module Mxrb
                      build_activity(act, act_id, x_err, y_err)
                    end
           objects << object
-          if i == 0
+          if i.zero?
             error_flow = sequence_flow_doc(err_pid, act_id)
             mark_error_flow!(error_flow)
             flows << error_flow

@@ -15,7 +15,7 @@ module Mxrb
         @containment_name = raw['ContainmentName']
         @mpr              = mpr
         doc               = mpr.parse_contents(raw)
-        @bson_type        = doc['$Type'] || doc["\$Type"]
+        @bson_type        = doc['$Type']
         decode(doc)
       end
 

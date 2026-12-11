@@ -368,13 +368,14 @@ module Mxrb
       end
 
       def repositories_source(repositories)
-        repositories.map do |repository|
+        lines = repositories.map do |repository|
           options = []
           options << "implementation: #{symbol(repository[:implementation])}" if repository[:implementation]
           options << 'public: true' if repository[:public]
           options << "documentation: #{ruby(repository[:documentation])}" unless repository[:documentation].to_s.empty?
           "repository #{symbol(repository.fetch(:name))}#{options.empty? ? '' : ", #{options.join(', ')}"}"
-        end.join("\n") + "\n"
+        end
+        "#{lines.join("\n")}\n"
       end
     end
   end

@@ -466,12 +466,8 @@ module Mxrb
         if (tb = options[:toolbar])
           tb_lines = ["#{child_pad}toolbar do"]
           Array(tb[:buttons]).each do |btn|
-            btn_method = case btn[:type].to_sym
-                         when :new    then 'new_button'
-                         when :delete then 'delete_button'
-                         when :search then 'search_button'
-                         when :export then 'export_button'
-                         end
+            btn_method = { new: 'new_button', delete: 'delete_button', search: 'search_button',
+                           export: 'export_button' }[btn[:type].to_sym]
             next unless btn_method
 
             tb_arg = btn[:caption] ? "caption: #{ruby(btn[:caption])}" : nil
