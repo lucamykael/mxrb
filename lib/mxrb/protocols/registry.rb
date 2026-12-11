@@ -53,6 +53,16 @@ module Mxrb
         certified_model_version: '11.12.2',
         source_url: 'https://marketplace.mendix.com/link/component/235426',
         evidence_date: '2026-09-30'
+      ),
+      Entry.new(
+        protocol: :amqp, name: 'RabbitMQ', publisher: 'RapidData Technologies', category: 'Connectors',
+        marketplace_id: '305907', content_type: 'Module', module_name: 'RabbitMQ',
+        appstore_guids: [].freeze, certified_version: '1.0.0',
+        certified_version_id: '08d0e8ea-0e2a-45d6-b1ed-e0c3de5e05aa',
+        certified_sha256: 'eaf098289fc694a9e67f96b9cb0c622e07d4468911f2a55f323ced69c687f5ab',
+        certified_model_version: '11.12.2',
+        source_url: 'https://marketplace.mendix.com/link/component/305907',
+        evidence_date: '2026-12-11'
       )
     ].freeze
   end
