@@ -149,6 +149,8 @@ RSpec.describe Mxrb::Compiler::SystemModelSeed do
   it 'rejects missing, corrupt, and structurally incomplete seeds' do
     expect { described_class.for('0.0.0') }.to raise_error(Mxrb::CompilationError, /no audited native System/)
     expect { described_class.for('8.18.0') }.to raise_error(Mxrb::CompilationError, /supported families/)
+    expect { described_class.for('5.21.4') }
+      .to raise_error(Mxrb::CompilationError, /no audited native System model seed for Mendix 5\.21\.4/)
     expect { described_class.for('invalid') }.to raise_error(Mxrb::CompilationError, /invalid Mendix version/)
 
     allow(File).to receive(:file?).and_call_original

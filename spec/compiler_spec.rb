@@ -78,8 +78,10 @@ RSpec.describe Mxrb::Compiler do
     expect(described_class::Adapter.for('10.24.0', source: classic).web_profiles).to eq([:dojo])
     expect(described_class::Adapter.for('10.24.0', source: optimized).web_profiles).to eq([:react])
     expect(described_class::Adapter.for('11.12.1').web_profiles).to eq([:react])
-    expect { described_class::Adapter.for('8.18.0') }
-      .to raise_error(Mxrb::UnsupportedVersion, /6\.x, 7\.x, 9\.x, 10\.x, and 11\.x/)
+    %w[5.21.4 8.18.0].each do |version|
+      expect { described_class::Adapter.for(version) }
+        .to raise_error(Mxrb::UnsupportedVersion, /6\.x, 7\.x, 9\.x, 10\.x, and 11\.x/)
+    end
   end
 
   it 'reads the Mendix 10 optimized-client choice from project settings' do
