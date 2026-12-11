@@ -87,7 +87,8 @@ para rodapés ocultos. O MPR correspondia exatamente à edição solicitada, mas
 edição não formava uma página válida. O plano passou a mostrar o rodapé interno,
 originalmente vazio, mantendo os botões externos. A reprovação fica registrada
 como evidência de que comparação integral não substitui compilação nativa;
-`PageEdits` não implementa todas as regras de consistência do Studio Pro.
+`PageEdits` implementa apenas as regras de consistência do Studio Pro listadas
+neste documento.
 
 ## Textos de inputs, popup e preservação da base
 
@@ -113,11 +114,14 @@ original; cada índice existente conserva seu marcador individual.
 independentes e verifica reexportação. O cenário
 `ruby_text_popup_edits_flow.json` confere os textos e dimensões editados, ausência
 dos controles de redimensionamento e continuidade dos fluxos de popup aninhado.
-Essas provas não substituem as regras de consistência do Mendix: por exemplo,
-um `max_length` maior que o tamanho do atributo ainda é uma combinação inválida.
-O Mendix também não permite uma legenda visual definida e um rótulo de leitor
-de tela simultaneamente no mesmo input, mesmo com a legenda vazia; a fixture
-de acessibilidade mantém `LabelTemplate: nil` na base nativa.
+Essas provas não substituem as regras de consistência do Mendix. Duas delas
+são verificadas por `PageEditConsistency` nos inputs que a edição tocou: um
+`max_length` maior que o tamanho do atributo string vinculado é recusado, e um
+input não pode ter legenda visual e rótulo de leitor de tela ao mesmo tempo.
+Com rótulo de leitor de tela, o contêiner de legenda vazio é removido, como na
+fixture de acessibilidade, que mantém `LabelTemplate: nil` na base nativa.
+Inputs que a edição não tocou não são verificados, para que uma inconsistência
+já existente na baseline não bloqueie outras edições.
 
 A [evidência pública](../evidence/ruby-text-popup-edits-2026-11-18.json) registra
 zero diagnósticos nos dois modelos, dois pacotes novos gerados pelo MxBuild

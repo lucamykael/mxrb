@@ -54,16 +54,27 @@ jobs:
           fetch ako/QueryApiBlogPost QueryApiBlogPost f042c01fab6ab22181329db3043928859af35217
           fetch bhataparnak/MendixApp MendixApp 8912322e170e5babb4bf77461242ae51b555ca42
           fetch mendixlabs/TreeViewAndGridView TreeViewAndGridView efe16dc5f35087f98ee4128559bc2a88552b0d81
+      # Maven Central throttles hosted runners; the pinned files are kept between runs
+      # and every one is checked against its SHA-256 again after a restore.
+      - name: Reuse the pinned Java dependencies
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oracle-dependencies
+          key: oracle-dependencies-${{ hashFiles('spec/fixtures/presentation_edits/*-dependencies.json') }}
       - name: Restore the declared Mendix 7 Java dependencies with pinned checksums
         run: |
           bundle exec ruby script/prepare_oracle_dependencies \
             spec/fixtures/presentation_edits/connector-dependencies.json \
-            "${RUNNER_TEMP}/fixtures/ConnectorKitDemo/userlib"
+            "${RUNNER_TEMP}/oracle-dependencies/connector"
+          mkdir -p "${RUNNER_TEMP}/fixtures/ConnectorKitDemo/userlib"
+          cp -R "${RUNNER_TEMP}/oracle-dependencies/connector/." "${RUNNER_TEMP}/fixtures/ConnectorKitDemo/userlib/"
       - name: Restore the declared Query API Java dependencies with pinned checksums
         run: |
           bundle exec ruby script/prepare_oracle_dependencies \
             spec/fixtures/presentation_edits/query-api-dependencies.json \
-            "${RUNNER_TEMP}/fixtures/QueryApiBlogPost/userlib"
+            "${RUNNER_TEMP}/oracle-dependencies/query-api"
+          mkdir -p "${RUNNER_TEMP}/fixtures/QueryApiBlogPost/userlib"
+          cp -R "${RUNNER_TEMP}/oracle-dependencies/query-api/." "${RUNNER_TEMP}/fixtures/QueryApiBlogPost/userlib/"
       - name: Restore the omitted Atlas 3 theme and widgets without changing the model
         run: |
           cp -R spec/fixtures/presentation_edits/mendix9-theme/. "${RUNNER_TEMP}/fixtures/MendixApp/theme/"

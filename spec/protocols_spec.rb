@@ -32,7 +32,7 @@ RSpec.describe Mxrb::Protocols do
     expect(described_class.all).to be_frozen
     expect(described_class.all).to all(be_a(described_class::Entry))
     expect(described_class.all.map(&:marketplace_id)).to contain_exactly(
-      '119508', '230843', '117391', '105878', '235426'
+      '119508', '230843', '117391', '105878', '235426', '305907'
     )
     expect(described_class.all.map(&:source_url)).to all(start_with('https://marketplace.mendix.com/'))
     expect(described_class.all.map(&:module_name)).to all(match(/\A[A-Za-z][A-Za-z0-9_]*\z/))
@@ -46,7 +46,7 @@ RSpec.describe Mxrb::Protocols do
     expect(described_class.find_by_protocol('MQTT').map(&:name)).to eq(['MQTT Connector'])
     expect(described_class.find_by_protocol(:kafka).map(&:name)).to eq(['Kafka'])
     expect(described_class.find_by_protocol('websocket').map(&:name)).to eq(['WebsocketClient'])
-    expect(described_class.find_by_protocol(:amqp)).to be_empty
+    expect(described_class.find_by_protocol('AMQP').map(&:name)).to eq(['RabbitMQ'])
     expect(described_class.find_by_protocol(:modbus)).to be_empty
   end
 

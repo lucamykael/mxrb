@@ -123,6 +123,23 @@ RSpec.describe 'Exported Ruby page property edits' do # rubocop:disable Metrics/
     end
   end
 
+  it 'refuses a max_length the bound attribute cannot store' do
+    Dir.mktmpdir do |root|
+      source = File.join(root, 'source', 'Shop.mpr')
+      fixture(source)
+      change_native(source, 'Name', 'MaxLengthCode', 19)
+      app = File.join(root, 'ruby')
+      Mxrb::Exporter.new(source, app, mode: :ruby).export!
+      path = File.join(app, 'app/pages/app/home_page.rb')
+      File.write(path, File.read(path).sub('max_length: 19', 'max_length: 201'))
+      built = File.join(root, 'built', 'Shop.mpr')
+
+      expect { Mxrb::RubyApp.compile(app, built) }
+        .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit,
+                        /Name max_length 201 exceeds the 200 characters of App\.Item\.Name/)
+    end
+  end
+
   it 'carries an excluded declaration into its native page' do
     Dir.mktmpdir do |root|
       source = File.join(root, 'source', 'Shop.mpr')

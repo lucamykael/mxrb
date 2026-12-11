@@ -221,9 +221,9 @@ unrecognized rather than guessed.
 This protocol registry is a third catalog, distinct from the reusable Ruby
 modules of `mxrb module` and the official packages of `mxrb marketplace`.
 
-Verified public component ids currently cover MQTT, OPC-UA, Kafka and
-WebSocket. AMQP has no registry entry: no AMQP package has been certified.
-Authenticated Content API queries and the official catalog search
+Verified public component ids currently cover MQTT, OPC-UA, Kafka, WebSocket
+and AMQP. AMQP is served by the community RabbitMQ module, built on the
+official `amqp-client` Java client. Authenticated Content API queries and the official catalog search
 still provide no Modbus component, so it remains unregistered until an official
 component or real MPR fixture proves its identity. Public ids support planning;
 recognition inside an MPR still requires a verified `AppStoreGuid`.
