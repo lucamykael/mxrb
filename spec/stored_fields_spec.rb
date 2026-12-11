@@ -88,23 +88,24 @@ RSpec.describe Mxrb::StoredFields do
       ENV['MXRB_OUTPUT_PATH'] = previous
     end
 
-    def strip_entity_field(path, field)
+    def strip_entity_field(path, field, only: nil)
       mpr = Mxrb::IO::MprFile.open(path, apply_studio_compatibility: false)
       mpr.all_units.each do |unit|
         document = mpr.parse_contents(unit)
         next unless document['$Type'] == 'DomainModels$DomainModel'
 
-        document['Entities'].drop(1).each { _1.delete(field) }
+        document['Entities'].drop(1).each { _1.delete(field) if only.nil? || _1['Name'] == only }
         mpr.update_unit(unit.fetch('UnitID'), document)
       end
     ensure
       mpr&.close
     end
 
-    def entity_fields(path)
+    def entity_fields(path, name = nil)
       Mxrb.open(path) do |project|
         unit = project.all_units.find { project.parse_bson(_1)['$Type'] == 'DomainModels$DomainModel' }
-        project.parse_bson(unit)['Entities'].drop(1).first.keys
+        entities = project.parse_bson(unit)['Entities'].drop(1)
+        (name ? entities.find { _1['Name'] == name } : entities.first).keys
       end
     end
 
@@ -114,6 +115,23 @@ RSpec.describe Mxrb::StoredFields do
 
     it 'keeps the fields of a schema the writer follows' do
       expect(rebuild('11.12.1')).to include('IsRemote')
+    end
+
+    it 'keeps the stored shape of each entity when a project mixes shapes' do
+      legacy = %w[IsRemote RemoteSource EventHandlers]
+      Dir.mktmpdir('mxrb-stored-fields-') do |dir|
+        source = File.join(dir, 'Source.mpr')
+        Mxrb.define(source) do
+          mendix_version '11.12.2'
+          self.module(:App) { %i[Imported Local].each { |name| entity(name) { string :Name } } }
+        end
+        legacy.each { strip_entity_field(source, _1, only: 'Imported') }
+        rebuilt = export_and_generate(source, File.join(dir, 'ruby'), File.join(dir, 'rebuilt', 'Source.mpr'))
+
+        expect(entity_fields(rebuilt, 'Imported') & legacy).to be_empty
+        expect(entity_fields(rebuilt, 'Local')).to include(*legacy)
+        expect(Mxrb.compare(source, rebuilt).differences).to be_empty
+      end
     end
   end
 end
