@@ -245,14 +245,25 @@ module Mxrb
         def compare_widgets(before, after, path)
           name = after['name'].to_s
           layout = before['type'] == 'layout' && after['type'] == 'layout'
-          unsupported!("#{path} changed its widget type or name") \
-            unless layout || before.values_at('type', 'name') == after.values_at('type', 'name')
+          unsupported!("#{path} changed its widget name without a declared rename") \
+            unless layout || before['name'] == after['name']
+          return replace_widget(before, after, path) unless before['type'] == after['type']
 
           (before.keys | after.keys).each do |key|
             next if layout && key == 'name'
 
             compare(before[key], after[key], "#{path}.#{key}", { name:, type: after.fetch('type') }, [key])
           end
+        end
+
+        # The same name with another type is a new widget in the same place.
+        # Widgets it keeps underneath stay stored and are compared on their own.
+        def replace_widget(before, after, path)
+          unsupported!("#{path} cannot turn a layout call into a widget or a widget into one") \
+            if [before, after].any? { _1['type'] == 'layout' }
+
+          @changes << [:replace, after.fetch('name'), after]
+          after.each_value { compare_moved_descendants(_1, path) }
         end
 
         def compare_arrays(before, after, path, widget, relative)
@@ -328,6 +339,8 @@ module Mxrb
 
       # Applies listed differences to the raw document of a page.
       class Document
+        WIDGET_REFERENCES = %w[Widget ListenTarget PopupCloseAction].freeze
+
         def initialize(page, raw, language: nil, version: '11.12.1', layouts: {})
           @page = page
           @raw = raw
@@ -348,6 +361,8 @@ module Mxrb
           removed.each { send(*_1) }
           structural, values = remaining.partition { _1.first == :children }
           structural.each { send(*_1) }
+          replaced, values = values.partition { _1.first == :replace }
+          replaced.each { send(*_1) }
           layouts, values = values.partition { _1.first == :layout }
           layouts.each { send(*_1) }
           values.each { send(*_1) }
@@ -493,7 +508,7 @@ module Mxrb
           each_value(@raw) do |value|
             next unless value.is_a?(Hash)
 
-            %w[Widget ListenTarget PopupCloseAction].each do |key|
+            WIDGET_REFERENCES.each do |key|
               value[key] = after if value[key] == before
               value[key] = "#{@page}.#{after}" if value[key] == "#{@page}.#{before}"
             end
@@ -519,6 +534,28 @@ module Mxrb
                           end
         rescue ArgumentError, KeyError => e
           unsupported!(e.message)
+        end
+
+        def replace(name, entry)
+          previous = widget(name)
+          each_value(@raw) do |value|
+            next unless value.is_a?(Hash) && WIDGET_REFERENCES.any? { [name, "#{@page}.#{name}"].include?(value[_1]) }
+
+            unsupported!("#{name} is referenced by another element and cannot change its type")
+          end
+          writer = Writer.new('.', version: @version, modules: [])
+          semantic = writer.send(:symbolize_data_view_value, entry)
+          replacement = writer.send(:editable_widget_doc, semantic, module_name: @page.split('.').first)
+          replacement.transform_values! { preserve_moved_widgets(_1) }
+          each_value(@raw) do |value|
+            if value.is_a?(Array)
+              value.map! { _1.equal?(previous) ? replacement : _1 }
+            elsif value.is_a?(Hash)
+              value.each { |key, child| value[key] = replacement if child.equal?(previous) }
+            end
+          end
+        rescue ArgumentError, KeyError => e
+          unsupported!("#{name}: #{e.message}")
         end
 
         def preserve_moved_widgets(value)

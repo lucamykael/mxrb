@@ -149,7 +149,7 @@ mesmos 21 avisos da fixture Blank.
 | EDIT-001 | P0 | Detectar alterações de contrato de página ignoradas | Implementado: alterações não suportadas em parâmetros, variáveis, popup, autofocus e exclusão falham explicitamente. |
 | EDIT-002 | P1 | Sincronizar propriedades escalares já exportadas | 33 campos reais aprovados na comparação integral; 15 ensaios isolados também cobrem reexportação. A certificação nativa é registrada separadamente. |
 | EDIT-003 | P1 | Alterar bindings, fontes de dados e ações de widgets | Implementado para atributos, DataView, variáveis, chamadas e argumentos. Testes de edição, preservação e segunda conversão; certificação nativa limitada aos cenários executados. |
-| EDIT-004 | P1 | Adicionar, mover e renomear widgets em páginas existentes | Implementado nos slots reconhecidos; renomeação explícita atualiza referências de widget. Listas, campos singulares e identidades têm regressões. Substituição arbitrária de tipo permanece recusada. |
+| EDIT-004 | P1 | Adicionar, mover e renomear widgets em páginas existentes | Implementado nos slots reconhecidos; renomeação explícita atualiza referências de widget. Listas, campos singulares e identidades têm regressões. Trocar o tipo de um widget mantendo o nome substitui o widget no mesmo lugar e preserva os widgets já armazenados abaixo dele; a troca é recusada quando outro elemento referencia o widget (`ListenTarget`, `Widget`, `PopupCloseAction`) ou quando envolve a chamada de layout. Um projeto público 11.12.1 com um texto trocado por botão compilou no MxBuild 11.12.1 sem erros. |
 | EDIT-005 | P1 | Editar parâmetros, variáveis, popup e acesso à página | Implementado; chamadas devem acompanhar alterações de nomes. Referências são verificadas após sincronizar páginas e recursos compartilhados. Fixture pública exercita contratos editados e segunda conversão. |
 | EDIT-006 | P1 | Criar/remover layouts e snippets; mudar seus parâmetros | Implementado com rejeição de remoções ainda referenciadas ou com units filhas. Criação e segunda conversão preservadas em sete versões; chamadas verificadas na fixture nativa de contratos. A evidência abaixo distingue comparação estrutural e compilação nativa. |
 | EDIT-007 | P1 | Editar propriedades e eventos de widgets Marketplace | Implementado e verificado em ColumnChart/BarChart com expectativa nativa independente, duas conversões e eventos persistidos. Quatorze regressões cobrem tipos de valor, objetos aninhados e baseline divergente; a certificação permanece limitada aos pacotes e operações testados. |
@@ -272,6 +272,7 @@ modelos. Após concluir a certificação local, o usuário autorizou a publicaç
 da próxima release; os checks remotos e a publicação são etapas posteriores
 a este registro local.
 
-A certificação tem os limites dos contratos e pacotes testados. Substituição
-arbitrária de tipos, schemas futuros e combinações não exercitadas não recebem
-certificação universal por consequência destes resultados.
+A certificação tem os limites dos contratos e pacotes testados. A troca de
+tipo de widget foi compilada nativamente em um único caso (texto para botão);
+os demais pares de tipos, schemas futuros e combinações não exercitadas não
+recebem certificação universal por consequência destes resultados.

@@ -46,10 +46,11 @@ module Mxrb
           popup_options: PageEditContracts::POPUP_FIELDS.keys,
           bindings: %w[attribute source_variable events data_view_source snippet arguments
                        pluggable_properties parameters],
-          structure: %w[add remove reorder move explicit_rename],
+          structure: %w[add remove reorder move explicit_rename replace_type],
           localized_texts: PageEditTranslations::FIELDS.keys + ['title_translations'],
           page_contracts: %w[roles parameters variables autofocus excluded popup selected_layout],
-          unsupported: ['arbitrary widget type replacement', 'native slots or fields absent from the source version',
+          unsupported: ['replacing the type of a widget another element references',
+                        'native slots or fields absent from the source version',
                         'removing referenced presentation resources or contract values'],
           certification: 'Capability contract only; native status is not certification of every Ruby edit operation'
         }

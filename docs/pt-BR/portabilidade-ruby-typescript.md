@@ -1302,7 +1302,7 @@ Atalhos LazyVim mais úteis: `gd` vai à definição, `gr` mostra referências,
 
 ### Edição reversível de páginas exportadas
 
-A compilação sincroniza bindings de atributos, fontes de DataView, ações e argumentos, parâmetros e variáveis de páginas, roles e propriedades de popup. Inclusão e movimentação usam os slots nativos reconhecidos. Para preservar identidade ao renomear, use `App::HomePage.rename_widget("Old", to: "New")` após a configuração. Layouts e snippets podem ser criados ou removidos; referências pendentes impedem a remoção. Atualize os chamadores junto com nomes de parâmetros.
+A compilação sincroniza bindings de atributos, fontes de DataView, ações e argumentos, parâmetros e variáveis de páginas, roles e propriedades de popup. Inclusão e movimentação usam os slots nativos reconhecidos. Para preservar identidade ao renomear, use `App::HomePage.rename_widget("Old", to: "New")` após a configuração. Trocar o tipo de um widget mantendo o nome substitui o widget no mesmo lugar e preserva os widgets armazenados abaixo dele; a troca é recusada quando outro elemento referencia o widget. Layouts e snippets podem ser criados ou removidos; referências pendentes impedem a remoção. Atualize os chamadores junto com nomes de parâmetros.
 
 Traduções secundárias são explícitas em `title_translations`, `caption_translations`, `placeholder_translations` e `aria_label_translations`; o texto principal continua no campo original. Propriedades Marketplace são aplicadas usando o schema embutido, preservando o restante do widget. Isso descreve o contrato de edição, não uma certificação universal: consulte o [plano e as provas de editabilidade](../planning/ruby-editability.pt-BR.md) para limites e validação nativa.
 

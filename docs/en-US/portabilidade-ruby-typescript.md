@@ -1041,7 +1041,7 @@ Official references:
 
 ### Reversible editing of exported pages
 
-Compilation synchronizes attribute bindings, DataView sources, actions and arguments, page parameters and variables, roles, and popup properties. Adding and moving widgets uses recognized native slots. To preserve identity when renaming, call `App::HomePage.rename_widget("Old", to: "New")` after configuration. Layouts and snippets can be created or removed; outstanding references prevent removal. Update callers together with parameter names.
+Compilation synchronizes attribute bindings, DataView sources, actions and arguments, page parameters and variables, roles, and popup properties. Adding and moving widgets uses recognized native slots. To preserve identity when renaming, call `App::HomePage.rename_widget("Old", to: "New")` after configuration. Changing the type of a widget while keeping its name replaces the widget in place and keeps the widgets stored beneath it; the change is refused when another element references the widget. Layouts and snippets can be created or removed; outstanding references prevent removal. Update callers together with parameter names.
 
 Secondary translations are explicit in `title_translations`, `caption_translations`, `placeholder_translations`, and `aria_label_translations`; the primary text remains in its original field. Marketplace properties use the embedded schema while preserving the rest of the widget. These are editing contracts, not universal certification: the [editability plan and evidence](../planning/ruby-editability.pt-BR.md) describe limitations and native validation.
 

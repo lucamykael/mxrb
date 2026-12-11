@@ -231,8 +231,8 @@ RSpec.describe Mxrb::RubyApp::PageEdits do
       expect(editing.fetch(:scalar_options).fetch('button')).to include('button_style', 'render_type')
       expect(editing.fetch(:text_options).fetch('text_box')).to contain_exactly('placeholder', 'aria_label')
       expect(editing.fetch(:popup_options)).to contain_exactly('width', 'height', 'resizable', 'close_action')
-      expect(editing.fetch(:structure)).to include('add', 'move', 'explicit_rename')
-      expect(editing.fetch(:unsupported)).to include('arbitrary widget type replacement')
+      expect(editing.fetch(:structure)).to include('add', 'move', 'explicit_rename', 'replace_type')
+      expect(editing.fetch(:unsupported)).to include('replacing the type of a widget another element references')
       expect(editing.fetch(:certification)).to include('not certification of every Ruby edit operation')
     end
   end
@@ -288,6 +288,14 @@ RSpec.describe Mxrb::RubyApp::PageEdits do
         .to eq([[:children, { name: 'a', type: 'text' }, ['children'], [], [child]]])
     end
 
+    it 'reads the same name with another type as a replacement and still compares the widgets it keeps' do
+      kept = widget('b', caption: 'x')
+      before = widget('a', children: [kept])
+      after = widget('a', children: [widget('b', caption: 'y'), widget('c')]).merge('type' => 'container')
+
+      expect(changes(snapshot([before]), snapshot([after]))).to eq([[:replace, 'a', after], [:caption, 'b', 'x', 'y']])
+    end
+
     it 'follows widgets nested in plain structures' do
       before = widget('g', options: { 'rows' => [{ 'cells' => [widget('t', caption: 'x')] }] })
       after = widget('g', options: { 'rows' => [{ 'cells' => [widget('t', caption: 'y')] }] })
@@ -302,7 +310,9 @@ RSpec.describe Mxrb::RubyApp::PageEdits do
 
     it 'rejects what it cannot read as an edit' do
       {
-        'a changed type' => [[widget('a')], [widget('a').merge('type' => 'button')], /widget type or name/],
+        'a changed name' => [[{ 'only' => widget('a') }], [{ 'only' => widget('b') }],
+                             /widget name without a declared rename/],
+        'a widget made a layout' => [[widget('a')], [widget('a').merge('type' => 'layout')], /layout call/],
         'an unnamed list resized' => [[widget('')], [widget(''), widget('')], /cannot be applied/],
         'duplicate names resized' => [[widget('a'), widget('a')], [widget('a')], /cannot be applied/],
         'a plain list resized' => [[widget('a', options: { 'x' => [1] })], [widget('a', options: { 'x' => [1, 2] })],
