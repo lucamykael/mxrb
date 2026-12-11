@@ -154,6 +154,29 @@ For a new project, MXRB creates the SQLite schema, root unit, module tree and
 v2 `.mxunit` files when required. Exact official validation still depends on
 the matching Mendix toolchain.
 
+Rebuilding an exported project without its native baseline
+(`.mxrb/native_units.json`) has these limits:
+
+- The administrator password is not exported to public Ruby; it stays in the
+  baseline. A rebuild without the baseline writes a placeholder that must be
+  replaced.
+- Identifiers of units and of security records (user roles, demo users,
+  password policy) are generated again. The structural comparison normalizes
+  UUIDs and does not report that change.
+- Folders, `ModuleSettings`, `ModuleGuidMapping` and `ProjectConversion` have
+  no DSL; they exist only in the baseline.
+- Integrations and widgets without a typed declaration are rebuilt from native
+  fragments stored in `.mxrb/native_fragments`, not from readable Ruby.
+- `--mode ruby` has no rebuild without a baseline: compilation always starts
+  from the runtime copy or from the Mendix sidecar.
+
+No gate measures a rebuild without the baseline today;
+`script/validate_ruby_app` and `script/validate_matrix` rebuild with it.
+
+A Mendix-mode export writes demo user passwords and the configuration database
+password into public Ruby, because they are part of the model. Treat
+`project.rb` and `app/settings` with the same care as the MPR.
+
 ## Naming conventions
 
 - Mendix names are preserved exactly.
