@@ -185,8 +185,19 @@ infrastructure ────┘
 - dependências entre módulos devem passar por operações públicas documentadas,
   evitando acesso disperso aos detalhes internos de outro módulo.
 
-O Mendix não aplica essas restrições automaticamente; o `mxrb lint` deverá
-validá-las em uma etapa futura.
+O Mendix não aplica essas restrições automaticamente. O `mxrb lint` avisa, com
+a regra `forbidden_layer_dependency`, sobre três dependências:
+
+- página, snippet, layout ou nanoflow que referencia um artefato de
+  infraestrutura;
+- entidade cujo evento chama um microflow de infraestrutura;
+- artefato de infraestrutura que referencia a apresentação.
+
+A camada de cada artefato é a mesma da exportação: microflows `API_` e `INT_` e
+documentos de integração são infraestrutura; os demais microflows são
+aplicação. A regra é um aviso e não reprova o lint. Ela não cobre o que o
+Mendix nativo faz normalmente: microflow de aplicação que abre página ou chama
+integração, e entidade externa ligada ao seu serviço consumido.
 
 ## Arquivo raiz
 
@@ -274,9 +285,39 @@ bundle exec mxrb generate meu_app/project.rb work/MyApp.mpr
 ### Reconstrução
 
 Gere um MPR novo a partir do Ruby. Use apenas quando todos os artefatos
-necessários estiverem representados pelo DSL. Neste estágio, configurações
-globais, segurança completa, widgets complexos, integrações e alguns tipos de
-documento ainda não são reconstruídos integralmente.
+necessários estiverem representados pelo DSL. Sem a baseline nativa
+(`.mxrb/native_units.json`), a reconstrução tem estes limites:
+
+- A senha do administrador não é exportada para o Ruby público; ela fica na
+  baseline. Uma reconstrução sem baseline grava um valor provisório que
+  precisa ser trocado.
+- Identificadores de units e de registros de segurança (papéis de usuário,
+  usuários de demonstração, política de senha) são gerados de novo. A
+  comparação estrutural normaliza UUIDs e não acusa essa troca.
+- Pastas, `ModuleSettings`, `ModuleGuidMapping` e `ProjectConversion` não têm
+  DSL; existem apenas na baseline.
+- Integrações e widgets sem declaração tipada são reconstruídos a partir de
+  fragmentos nativos guardados em `.mxrb/native_fragments`, não de Ruby
+  legível.
+- No modo `--mode ruby` não existe reconstrução sem baseline: a compilação
+  parte sempre da cópia de runtime ou do sidecar Mendix.
+
+Esses limites não são os únicos. Em um projeto real, a reconstrução sem
+baseline não é equivalente ao original. Medição de 11/12/2026 no projeto
+público Sudoku (11.12.1), removendo `native_units.json` da exportação em modo
+Mendix: com a baseline, 0 diferenças estruturais; sem ela, 2.983 diferenças,
+concentradas em corpos de microflows e nanoflows, metadados do domínio e
+metadados de módulos do Marketplace. O resultado passa em `mxrb validate`, mas
+o MxBuild 11.12.1 o reprova com um erro de consistência (nome de variável
+duplicado em um microflow).
+
+Nenhum gate mede a reconstrução sem baseline; `script/validate_ruby_app` e
+`script/validate_matrix` reconstroem com ela. Para editar um projeto
+existente, mantenha a baseline.
+
+A exportação em modo Mendix grava no Ruby público as senhas dos usuários de
+demonstração e a senha de banco das configurações, porque fazem parte do
+modelo. Trate `project.rb` e `app/settings` com o mesmo cuidado dado ao MPR.
 
 ## Convenções de nomes
 

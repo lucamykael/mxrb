@@ -98,6 +98,7 @@ module Mxrb
                                            version: @project.mendix_version).apply(changes.map do
                                                                                      layout_appearance(_1)
                                                                                    end)
+        PageEditConsistency.enforce!(name, previous, raw, PageEditConsistency.string_lengths(@project))
         @project.mpr.update_unit(document.fetch(:id), raw)
         removed = PresentationReferences.removed(previous, raw)
         @removed_contracts << [name, document.fetch(:id), removed] unless removed.empty?

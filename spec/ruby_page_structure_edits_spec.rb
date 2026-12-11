@@ -199,6 +199,45 @@ RSpec.describe 'Native page structure editing' do # rubocop:disable Metrics/Bloc
     expect(raw['Name']).to eq('Moved')
   end
 
+  it 'replaces a widget of another type in place and keeps the widgets stored beneath it' do
+    kept = element('Kept', 'DynamicText', Opaque: 'native')
+    old = element('Box', 'DynamicText')
+    sibling = element('Sibling', 'DynamicText')
+    raw = page(Widgets: [2, sibling, old])
+    replacement = { 'type' => 'container', 'name' => 'Box', 'children' => [entry('Kept'), entry('Fresh')] }
+    document = Mxrb::RubyApp::PageEdits::Document.new('App.Home', raw)
+    document.instance_variable_set(:@original_widgets, 'Kept' => [kept])
+    document.send(:replace, 'Box', replacement)
+
+    box = raw['Widgets'].last
+    expect(raw['Widgets'][1]).to equal(sibling)
+    expect(box).to include('Name' => 'Box', '$Type' => 'Forms$DivContainer')
+    expect(box['Widgets'].grep(Hash).map { _1['Name'] }).to eq(%w[Kept Fresh])
+    expect(box['Widgets'][1]).to equal(kept)
+  end
+
+  it 'replaces the widget in a singular slot through the public change list' do
+    holder = element('Holder', Widget: element('Inner', 'DynamicText'))
+    raw = page(Widgets: [2, holder])
+    apply(raw, [:replace, 'Inner', { 'type' => 'button', 'name' => 'Inner', 'options' => { 'caption' => 'Go' } }])
+
+    expect(holder['Widget']).to include('Name' => 'Inner', '$Type' => 'Forms$ActionButton')
+  end
+
+  it 'refuses to replace a referenced, missing or unsupported widget' do
+    target = element('List', 'DynamicText')
+    listener = element('Detail', 'DataView', DataSource: { 'ListenTarget' => 'List' })
+    button = { 'type' => 'button', 'name' => 'List', 'options' => { 'caption' => 'Go' } }
+
+    expect { apply(page(Widgets: [2, target, listener]), [:replace, 'List', button]) }
+      .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /List is referenced by another element/)
+    qualified = element('Detail', 'DataView', DataSource: { 'ListenTarget' => 'App.Home.List' })
+    expect { apply(page(Widgets: [2, target, qualified]), [:replace, 'List', button]) }.to unsupported
+    expect { apply(page, [:replace, 'List', button]) }.to unsupported
+    unknown = { 'type' => 'no_such_widget', 'name' => 'List' }
+    expect { apply(page(Widgets: [2, element('List', 'DynamicText')]), [:replace, 'List', unknown]) }.to unsupported
+  end
+
   it 'rejects moving an ambiguous stored name into a new parent' do
     raw = page(Widgets: [2, element('Same'), element('Same')])
     parent = { 'type' => 'container', 'name' => 'Wrapper', 'children' => [entry('Same')] }

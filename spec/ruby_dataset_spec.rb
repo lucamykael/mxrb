@@ -4,6 +4,7 @@ require 'spec_helper'
 
 # rubocop:disable Metrics/BlockLength
 RSpec.describe Mxrb::RubyApp::Dataset do
+  before { Mxrb::RubyApp::Registry.reset! }
   after { Mxrb::RubyApp::Registry.reset! }
 
   def declare(name = 'Hr.Query')

@@ -128,8 +128,9 @@ Security sind bearbeitbar. Bei MPR v2 erzeugt MXRB automatisch
 CLI-Befehle: `refs`, `callers`, `callees`, `impact`, `rename`, `remove`,
 `move`, `lint`, `report`, `diff`, `find`, `describe` und `tree`. Das eingebaute
 Lint prüft Zugriffsregeln persistenter Entitäten, Rollen von Seiten/Flows,
-Dokumentation öffentlicher Verträge, Navigationsziele und doppelte
-Modulrollenzuordnungen. `mxrb cache status|warm|clear app.mpr` liefert
+Dokumentation öffentlicher Verträge, Navigationsziele, doppelte
+Modulrollenzuordnungen und verbotene Abhängigkeiten zwischen Schichten
+(`forbidden_layer_dependency`, Warnung). `mxrb cache status|warm|clear app.mpr` liefert
 Cache-Metriken und Wartung.
 Refactorings schreiben erst mit `--apply`; Verschiebungen bleiben im selben
 Modul und verhindern Ordnerzyklen.

@@ -87,7 +87,8 @@ para rodapés ocultos. O MPR correspondia exatamente à edição solicitada, mas
 edição não formava uma página válida. O plano passou a mostrar o rodapé interno,
 originalmente vazio, mantendo os botões externos. A reprovação fica registrada
 como evidência de que comparação integral não substitui compilação nativa;
-`PageEdits` não implementa todas as regras de consistência do Studio Pro.
+`PageEdits` implementa apenas as regras de consistência do Studio Pro listadas
+neste documento.
 
 ## Textos de inputs, popup e preservação da base
 
@@ -113,11 +114,14 @@ original; cada índice existente conserva seu marcador individual.
 independentes e verifica reexportação. O cenário
 `ruby_text_popup_edits_flow.json` confere os textos e dimensões editados, ausência
 dos controles de redimensionamento e continuidade dos fluxos de popup aninhado.
-Essas provas não substituem as regras de consistência do Mendix: por exemplo,
-um `max_length` maior que o tamanho do atributo ainda é uma combinação inválida.
-O Mendix também não permite uma legenda visual definida e um rótulo de leitor
-de tela simultaneamente no mesmo input, mesmo com a legenda vazia; a fixture
-de acessibilidade mantém `LabelTemplate: nil` na base nativa.
+Essas provas não substituem as regras de consistência do Mendix. Duas delas
+são verificadas por `PageEditConsistency` nos inputs que a edição tocou: um
+`max_length` maior que o tamanho do atributo string vinculado é recusado, e um
+input não pode ter legenda visual e rótulo de leitor de tela ao mesmo tempo.
+Com rótulo de leitor de tela, o contêiner de legenda vazio é removido, como na
+fixture de acessibilidade, que mantém `LabelTemplate: nil` na base nativa.
+Inputs que a edição não tocou não são verificados, para que uma inconsistência
+já existente na baseline não bloqueie outras edições.
 
 A [evidência pública](../evidence/ruby-text-popup-edits-2026-11-18.json) registra
 zero diagnósticos nos dois modelos, dois pacotes novos gerados pelo MxBuild
@@ -149,7 +153,7 @@ mesmos 21 avisos da fixture Blank.
 | EDIT-001 | P0 | Detectar alterações de contrato de página ignoradas | Implementado: alterações não suportadas em parâmetros, variáveis, popup, autofocus e exclusão falham explicitamente. |
 | EDIT-002 | P1 | Sincronizar propriedades escalares já exportadas | 33 campos reais aprovados na comparação integral; 15 ensaios isolados também cobrem reexportação. A certificação nativa é registrada separadamente. |
 | EDIT-003 | P1 | Alterar bindings, fontes de dados e ações de widgets | Implementado para atributos, DataView, variáveis, chamadas e argumentos. Testes de edição, preservação e segunda conversão; certificação nativa limitada aos cenários executados. |
-| EDIT-004 | P1 | Adicionar, mover e renomear widgets em páginas existentes | Implementado nos slots reconhecidos; renomeação explícita atualiza referências de widget. Listas, campos singulares e identidades têm regressões. Substituição arbitrária de tipo permanece recusada. |
+| EDIT-004 | P1 | Adicionar, mover e renomear widgets em páginas existentes | Implementado nos slots reconhecidos; renomeação explícita atualiza referências de widget. Listas, campos singulares e identidades têm regressões. Trocar o tipo de um widget mantendo o nome substitui o widget no mesmo lugar e preserva os widgets já armazenados abaixo dele; a troca é recusada quando outro elemento referencia o widget (`ListenTarget`, `Widget`, `PopupCloseAction`) ou quando envolve a chamada de layout. Um projeto público 11.12.1 com um texto trocado por botão compilou no MxBuild 11.12.1 sem erros. |
 | EDIT-005 | P1 | Editar parâmetros, variáveis, popup e acesso à página | Implementado; chamadas devem acompanhar alterações de nomes. Referências são verificadas após sincronizar páginas e recursos compartilhados. Fixture pública exercita contratos editados e segunda conversão. |
 | EDIT-006 | P1 | Criar/remover layouts e snippets; mudar seus parâmetros | Implementado com rejeição de remoções ainda referenciadas ou com units filhas. Criação e segunda conversão preservadas em sete versões; chamadas verificadas na fixture nativa de contratos. A evidência abaixo distingue comparação estrutural e compilação nativa. |
 | EDIT-007 | P1 | Editar propriedades e eventos de widgets Marketplace | Implementado e verificado em ColumnChart/BarChart com expectativa nativa independente, duas conversões e eventos persistidos. Quatorze regressões cobrem tipos de valor, objetos aninhados e baseline divergente; a certificação permanece limitada aos pacotes e operações testados. |
@@ -272,6 +276,7 @@ modelos. Após concluir a certificação local, o usuário autorizou a publicaç
 da próxima release; os checks remotos e a publicação são etapas posteriores
 a este registro local.
 
-A certificação tem os limites dos contratos e pacotes testados. Substituição
-arbitrária de tipos, schemas futuros e combinações não exercitadas não recebem
-certificação universal por consequência destes resultados.
+A certificação tem os limites dos contratos e pacotes testados. A troca de
+tipo de widget foi compilada nativamente em um único caso (texto para botão);
+os demais pares de tipos, schemas futuros e combinações não exercitadas não
+recebem certificação universal por consequência destes resultados.
