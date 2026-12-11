@@ -340,15 +340,14 @@ module Mxrb
       # Places documents of this module in a Studio Pro folder, given as a path
       # such as "Orders/Approval". Without documents it declares an empty folder.
       # Two documents that share a name are told apart by kind: `page: :Overview`.
+      # A project may even hold two of the same kind; each declared folder gets one.
+      # A folder whose own name has a slash is given as a list: ["Docs", "In/Out"].
       def folder(path, *documents, **by_kind)
-        key = path.to_s
-        raise ArgumentError, "invalid folder path: #{path.inspect}" unless key.match?(%r{\A[^/]+(/[^/]+)*\z})
+        key = path.is_a?(Array) ? path.map(&:to_s) : path.to_s.split('/', -1)
+        raise ArgumentError, "invalid folder path: #{path.inspect}" if key.empty? || key.any?(&:empty?)
 
         members = documents.map { [_1.to_s, nil] } +
                   by_kind.flat_map { |kind, names| Array(names).map { [_1.to_s, kind.to_s] } }
-        other, placed = @folders.find { |folder, current| folder != key && current.intersect?(members) }
-        raise ArgumentError, "#{(placed & members).first.first} is already in folder #{other}" if other
-
         @folders[key] = @folders.fetch(key, []) | members
       end
 

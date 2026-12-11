@@ -156,7 +156,8 @@ Pastas que faltam são criadas, e um documento muda de pasta quando a linha dele
 muda. Uma pasta sem documentos é declarada sozinha. Quando dois documentos do
 módulo têm o mesmo nome, o tipo os distingue (`page:`, `microflow:`,
 `constant:`, `java_action:` e assim por diante). Um nome que o módulo não tem,
-ou que corresponde a mais de um documento, é recusado. A exportação escreve uma
+ou que corresponde a documentos de tipos diferentes, é recusado. Uma pasta cujo
+próprio nome contém barra é dada como lista: `folder ["Docs", "In/Out"], :Readme`. A exportação escreve uma
 linha por documento, então as pastas sobrevivem a uma reconstrução sem o
 baseline nativo.
 

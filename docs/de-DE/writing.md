@@ -116,7 +116,9 @@ Fehlende Ordner werden angelegt, und ein Dokument wird verschoben, wenn sich
 seine Zeile ändert. Ein Ordner ohne Dokumente wird allein deklariert. Tragen
 zwei Dokumente des Moduls denselben Namen, unterscheidet sie die Art (`page:`,
 `microflow:`, `constant:`, `java_action:` usw.). Ein Name, den das Modul nicht
-hat oder der auf mehrere Dokumente passt, wird abgelehnt. Der Export schreibt
+hat oder der auf Dokumente verschiedener Art passt, wird abgelehnt. Ein Ordner,
+dessen eigener Name einen Schrägstrich enthält, wird als Liste angegeben:
+`folder ["Docs", "In/Out"], :Readme`. Der Export schreibt
 eine Zeile pro Dokument, sodass Ordner einen Rebuild ohne native Baseline
 überstehen.
 

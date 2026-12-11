@@ -290,7 +290,8 @@ Missing folders are created, and a document is moved when its line changes. A
 folder without documents is declared on its own. When two documents of the
 module share a name, the kind tells them apart (`page:`, `microflow:`,
 `constant:`, `java_action:` and so on). A name the module does not have, or one
-that matches more than one document, is refused. The export writes one line per
+that matches documents of different kinds, is refused. A folder whose own name
+contains a slash is given as a list: `folder ["Docs", "In/Out"], :Readme`. The export writes one line per
 document, so folders survive a rebuild without the native baseline.
 
 ## Native baseline and editable deep structures

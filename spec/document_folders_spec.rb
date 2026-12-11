@@ -34,6 +34,7 @@ RSpec.describe 'document folders declared in Ruby' do # rubocop:disable Metrics/
       folder 'Decisions/Final', :Approve
       folder 'Decisions/Final', :Reject, :Approve
       folder 'Archive'
+      folder ['Archive', 'In/Out'], :Audit
     end
   end
 
@@ -43,7 +44,8 @@ RSpec.describe 'document folders declared in Ruby' do # rubocop:disable Metrics/
 
       expect(placed).to include(
         'Decisions' => '', 'Final' => 'Decisions', 'Archive' => '',
-        'Approve' => 'Decisions/Final', 'Reject' => 'Decisions/Final', 'Audit' => ''
+        'Approve' => 'Decisions/Final', 'Reject' => 'Decisions/Final', 'Audit' => 'Archive/In/Out',
+        'In/Out' => 'Archive'
       )
     end
   end
@@ -56,7 +58,8 @@ RSpec.describe 'document folders declared in Ruby' do # rubocop:disable Metrics/
       module_file = File.join(root, 'modules', 'Sales', 'module.rb')
       text = File.read(module_file)
       expect(text).to include('folder "Decisions/Final", :Approve', 'folder "Decisions/Final", :Reject',
-                              "folder \"Archive\"\n", "folder \"Decisions\"\n")
+                              "folder \"Archive\"\n", "folder \"Decisions\"\n",
+                              'folder ["Archive", "In/Out"], :Audit')
 
       File.write(module_file, text.sub('folder "Decisions/Final", :Reject', 'folder "Archive", :Reject'))
       moved = File.join(directory, 'Moved.mpr')
@@ -71,18 +74,13 @@ RSpec.describe 'document folders declared in Ruby' do # rubocop:disable Metrics/
     end
   end
 
-  it 'refuses a malformed path, a document in two folders and a document the module does not have' do
+  it 'refuses a malformed path and a document the module does not have' do
     Dir.mktmpdir('mxrb-folders-') do |directory|
       path = File.join(directory, 'Source.mpr')
 
       expect { define(path) { folder '' } }.to raise_error(ArgumentError, /invalid folder path/)
       expect { define(path) { folder 'A//B', :Approve } }.to raise_error(ArgumentError, /invalid folder path/)
-      expect do
-        define(path) do
-          folder 'A', :Approve
-          folder 'B', :Audit, :Approve
-        end
-      end.to raise_error(ArgumentError, /Approve is already in folder A/)
+      expect { define(path) { folder [], :Approve } }.to raise_error(ArgumentError, /invalid folder path/)
       expect { define(path) { folder 'A', :Missing } }
         .to raise_error(Mxrb::ValidationError, /folder A names a document the module does not have: Missing/)
     end
@@ -106,5 +104,19 @@ RSpec.describe 'document folders declared in Ruby' do # rubocop:disable Metrics/
       expect { define(File.join(directory, 'Missing.mpr')) { folder 'A', page: :Audit } }
         .to raise_error(Mxrb::ValidationError, /does not have: page Audit/)
     end
+  end
+
+  it 'gives each declared folder one of the documents that share a name and a kind' do
+    writer = Mxrb::Writer.allocate
+    moves = []
+    mpr = instance_double(Mxrb::IO::MprFile)
+    allow(mpr).to receive(:relocate_unit) { |id, container_uuid:, **| moves << [id, container_uuid] }
+    unit = ->(id, container) { { 'UnitID' => id, 'ContainerID' => container } }
+
+    writer.send(:place_folder_members, mpr, [unit.call('one', 'root'), unit.call('two', 'root')], %w[a])
+    writer.send(:place_folder_members, mpr, [unit.call('three', 'b'), unit.call('four', 'root')], %w[a b])
+    writer.send(:place_folder_members, mpr, [unit.call('five', 'a'), unit.call('six', 'a')], %w[a])
+
+    expect(moves).to eq([%w[one a], %w[two a], %w[four a]])
   end
 end
