@@ -1133,13 +1133,14 @@ module Mxrb
               execute_loop(current, outgoing, variables, label:) if type == 'Microflows$LoopedActivity'
               edge = select_edge(current, edges.reject { _1['IsErrorHandler'] == true }, variables)
             rescue StandardError => e
-              edge = error_edge
+              # "Continue" ignores the error and goes on with the next step.
+              edge = error_edge || (edges.first if current.dig('Action', 'ErrorHandlingType') == 'Continue')
               raise unless edge
 
               if action_snapshot && current.dig('Action', 'ErrorHandlingType') == 'Rollback'
                 store.restore(action_snapshot)
               end
-              variables['latestError'] = error_object(e)
+              variables['latestError'] = error_object(e) if error_edge
             end
             return [:complete, nil] unless edge || root
             raise NativeRuntimeError, "#{label} stops at #{type}" unless edge

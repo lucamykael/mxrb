@@ -7569,6 +7569,7 @@ module Mxrb
         'AutoGenerateCaption' => true, 'BackgroundColor' => 'Default',
         'Caption' => 'Activity', 'Action' => action
       )
+      action['ErrorHandlingType'] = 'Continue' if activity[:on_error]&.to_sym == :continue
       action['ErrorHandlingType'] = custom_error_handling_type if error_type == 'Custom'
       action['ErrorHandlingType'] = 'Custom' if error_type == 'CustomWithRollback'
       doc

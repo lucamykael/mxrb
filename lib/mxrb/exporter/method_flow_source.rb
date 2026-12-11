@@ -11,7 +11,7 @@ module Mxrb
         parameter return_type documentation allow_concurrent_execution apply_entity_access
         mark_as_used excluded allowed_roles call uses_repository body_fingerprint
         annotations_authoritative annotation annotation_flow as_node node_ref return_node
-        return_value end_flow error_event continue_loop break_loop continue_at argument
+        return_value end_flow error_event continue_loop break_loop continue_at continue_on_error argument
       ].freeze
       CONTRACT = %i[
         parameter return_type documentation allow_concurrent_execution apply_entity_access

@@ -119,6 +119,9 @@ O método principal é autoritativo: editar uma atividade, reordenar suas chamad
 mudar uma ramificação ou remover um método de sua sequência altera a definição
 compilada. Os métodos não são comentários ou uma segunda representação decorativa.
 
+`continue_on_error` depois de uma atividade é o tratamento de erro "Continue" do
+Studio Pro: um erro dessa atividade é ignorado e o fluxo segue para o próximo passo.
+
 Quando dois caminhos que não são ramos da mesma decisão chegam à mesma atividade,
 por exemplo um caminho de erro e um ramo, a atividade é escrita uma vez. O caminho
 que a declara marca a atividade com `as_node`, e cada outro caminho termina com

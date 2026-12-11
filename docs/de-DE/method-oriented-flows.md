@@ -38,6 +38,10 @@ Fallwerte akzeptiert `decide` etwa `cases: [['ready', :process], ['new', :prepar
 Regelentscheidungen behalten die Reihenfolge ihrer Argumente; Typentscheidungen
 behalten die Typen und den Standardzweig.
 
+`continue_on_error` nach einer Aktivität entspricht der Fehlerbehandlung
+„Continue“ in Studio Pro: Ein Fehler dieser Aktivität wird ignoriert und der Flow
+läuft mit dem nächsten Schritt weiter.
+
 Erreichen zwei Pfade, die nicht die Zweige derselben Entscheidung sind, dieselbe
 Aktivität, etwa ein Fehlerpfad und ein Zweig, wird die Aktivität einmal geschrieben.
 Der Pfad, der sie deklariert, markiert sie mit `as_node`; jeder andere Pfad endet
