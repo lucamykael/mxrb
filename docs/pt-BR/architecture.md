@@ -274,9 +274,29 @@ bundle exec mxrb generate meu_app/project.rb work/MyApp.mpr
 ### Reconstrução
 
 Gere um MPR novo a partir do Ruby. Use apenas quando todos os artefatos
-necessários estiverem representados pelo DSL. Neste estágio, configurações
-globais, segurança completa, widgets complexos, integrações e alguns tipos de
-documento ainda não são reconstruídos integralmente.
+necessários estiverem representados pelo DSL. Sem a baseline nativa
+(`.mxrb/native_units.json`), a reconstrução tem estes limites:
+
+- A senha do administrador não é exportada para o Ruby público; ela fica na
+  baseline. Uma reconstrução sem baseline grava um valor provisório que
+  precisa ser trocado.
+- Identificadores de units e de registros de segurança (papéis de usuário,
+  usuários de demonstração, política de senha) são gerados de novo. A
+  comparação estrutural normaliza UUIDs e não acusa essa troca.
+- Pastas, `ModuleSettings`, `ModuleGuidMapping` e `ProjectConversion` não têm
+  DSL; existem apenas na baseline.
+- Integrações e widgets sem declaração tipada são reconstruídos a partir de
+  fragmentos nativos guardados em `.mxrb/native_fragments`, não de Ruby
+  legível.
+- No modo `--mode ruby` não existe reconstrução sem baseline: a compilação
+  parte sempre da cópia de runtime ou do sidecar Mendix.
+
+Nenhum gate mede hoje a reconstrução sem baseline; `script/validate_ruby_app`
+e `script/validate_matrix` reconstroem com ela.
+
+A exportação em modo Mendix grava no Ruby público as senhas dos usuários de
+demonstração e a senha de banco das configurações, porque fazem parte do
+modelo. Trate `project.rb` e `app/settings` com o mesmo cuidado dado ao MPR.
 
 ## Convenções de nomes
 
