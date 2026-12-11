@@ -13,7 +13,8 @@
 - Themes, widgets, resources e fontes Java fazem parte do round-trip.
 - Rode RSpec, branch report e RuboCop antes de enviar mudanças.
 
-A validação exata do Mendix 5 em Windows permanece documentada como limitação
-legada, mas não é um gate atual de entrega.
+A validação exata do Mendix 5 roda no CI em um runner Windows, toda semana e
+nos PRs que tocam os caminhos de exportação e escrita; ela não é um check
+obrigatório para merge.
 
 [Voltar ao índice](README.md)

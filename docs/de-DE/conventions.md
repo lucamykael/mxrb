@@ -13,7 +13,8 @@
 - Themes, Widgets, Ressourcen und Java-Quellen sind Teil des Round-trips.
 - Vor Änderungen laufen RSpec, Branch-Report und RuboCop.
 
-Die exakte Mendix-5-Validierung unter Windows bleibt als Legacy-Einschränkung
-dokumentiert, ist aber kein aktuelles Auslieferungs-Gate.
+Die exakte Mendix-5-Validierung läuft in der CI auf einem Windows-Runner,
+wöchentlich und bei Pull Requests, die Export- und Schreibpfade berühren; sie
+ist kein verpflichtender Merge-Check.
 
 [Zurück zum Index](README.md)

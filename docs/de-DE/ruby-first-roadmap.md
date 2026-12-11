@@ -333,9 +333,12 @@ wiederverwenden, verändern das Projekt jedoch nie.
 Ersetzen wird zuerst per Upsert geschrieben und erst danach ein veralteter
 Eintrag entfernt.
 
-Die exakte native Mendix-5-Validierung bleibt von Windows/Studio Pro abhängig.
-Sie ist als entfernte Legacy-Einschränkung dokumentiert und kein aktuelles
-Auslieferungs-Gate.
+Die exakte native Mendix-5-Validierung läuft in der CI: Das offizielle MxBuild
+5.21.4 paketiert das gespeicherte und das rekonstruierte öffentliche Fixture
+auf einem Windows-Runner, wöchentlich und bei Pull Requests, die Export- und
+Schreibpfade berühren. Sie erfordert Windows, weil MxBuild 5.21.4 unter Linux
+nicht läuft, und ist kein verpflichtender Merge-Check. Der Nachweis umfasst
+Kompilierung und Paketierung; eine Runtime-Abnahme für Mendix 5 gibt es nicht.
 
 Navigationsprofile lesen und schreiben jetzt native Mendix-Dokumente,
 einschließlich rollenbasierter Startziele und rekursiver Menüs. Theme- und
