@@ -189,10 +189,9 @@ These are not the only limits. For a real project, a rebuild without the
 baseline is not equivalent to the original. Measured on 2026-12-11 with the
 public Sudoku project (11.12.1), removing `native_units.json` from a
 Mendix-mode export: with the baseline, 0 structural differences; without it,
-2,983 differences, concentrated in microflow and nanoflow bodies, domain
-metadata and Marketplace module metadata. The result passes `mxrb validate`,
-but MxBuild 11.12.1 rejects it with one consistency error (a duplicate variable
-name in a microflow).
+2,903 differences, concentrated in microflow and nanoflow bodies, domain
+metadata and Marketplace module metadata. The result passes `mxrb validate` and
+MxBuild 11.12.1 builds the package, but the model is not equal to the original.
 
 No gate measures a rebuild without the baseline; `script/validate_ruby_app`
 and `script/validate_matrix` rebuild with it. To edit an existing project, keep

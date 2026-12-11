@@ -6994,7 +6994,9 @@ module Mxrb
 
       validate_flow_node_references!(executable_graph, additional: [return_node_ref])
       previous_identity = @flow_graph_identity
+      previous_joins = @flow_joins
       @flow_graph_identity = identity
+      @flow_joins = flow_joins(executable_graph)
 
       start_id = SecureRandom.uuid
       objects << flow_object_doc(start_id, 'Microflows$StartEvent', 50, 100, '20;20')
@@ -7039,6 +7041,11 @@ module Mxrb
         err_pid = last_main_id
         terminal = false
         Array(rescue_block[:activities]).each_with_index do |act, i|
+          if act[:type].to_sym == :continue_at
+            terminal = true
+            flows << flow_join_arrival(err_pid, act, error: i.zero?)
+            break
+          end
           act_id = flow_node_id(act)
           object = case act[:type].to_sym
                    when :return_event
@@ -7085,6 +7092,26 @@ module Mxrb
       { objects: objects, flows: flows }
     ensure
       @flow_graph_identity = previous_identity
+      @flow_joins = previous_joins
+    end
+
+    # Each node a continue_at names gets a merge in front of it, so the paths
+    # that reach it share one node instead of declaring it once per path.
+    def flow_joins(activities)
+      nodes = flow_activities(activities)
+      targets = nodes.select { _1[:type].to_sym == :continue_at }.map { _1.fetch(:target).to_s }.uniq
+      missing = (targets - nodes.filter_map { _1[:node_ref]&.to_s }).first
+      raise ValidationError, "continue_at references an unknown flow node: #{missing}" if missing
+
+      targets.to_h { [_1, stable_id(@flow_graph_identity, 'flow_join', _1)] }
+    end
+
+    def active_flow_joins = @flow_joins || {}
+
+    def flow_join_arrival(origin_id, activity, error: false)
+      flow = sequence_flow_doc(origin_id, active_flow_joins.fetch(activity.fetch(:target).to_s))
+      mark_error_flow!(flow) if error
+      flow
     end
 
     def annotation_doc(annotation)
@@ -7164,6 +7191,21 @@ module Mxrb
     end
 
     def process_activity(activity, prev_id, objects, flows, x, y, error_type: 'None')
+      if activity[:type].to_sym == :continue_at
+        raise ValidationError, 'continue_at needs a preceding step on its path' unless prev_id
+
+        flows << flow_join_arrival(prev_id, activity)
+        return [nil, x]
+      end
+      join_id = active_flow_joins[activity[:node_ref].to_s]
+      return process_flow_node(activity, prev_id, objects, flows, x, y, error_type:) unless join_id
+
+      objects << flow_object_doc(join_id, 'Microflows$ExclusiveMerge', x, y, '40;40')
+      flows << sequence_flow_doc(prev_id, join_id) if prev_id
+      process_flow_node(activity, join_id, objects, flows, x + 140, y, error_type:)
+    end
+
+    def process_flow_node(activity, prev_id, objects, flows, x, y, error_type: 'None')
       case activity[:type].to_sym
       when :decision
         process_decision(activity, prev_id, objects, flows, x, y)
@@ -7285,6 +7327,13 @@ module Mxrb
           next
         end
 
+        if previous.nil? && activity[:type].to_sym == :continue_at
+          first = active_flow_joins.fetch(activity.fetch(:target).to_s)
+          flows << decision_flow_doc(split_id, first, case_value)
+          terminal = true
+          next
+        end
+
         before = objects.size
         next_id, next_x = process_activity(
           activity, previous, objects, flows, x, y
@@ -7313,6 +7362,11 @@ module Mxrb
       end
       previous = nil
       activities.each do |activity|
+        if previous.nil? && activity[:type].to_sym == :continue_at
+          flows << flow_join_arrival(origin_id, activity, error: true)
+          break
+        end
+
         before = objects.size
         next_id, x = process_activity(
           activity, previous, objects, flows, x, y

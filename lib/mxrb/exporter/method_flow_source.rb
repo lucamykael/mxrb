@@ -11,14 +11,14 @@ module Mxrb
         parameter return_type documentation allow_concurrent_execution apply_entity_access
         mark_as_used excluded allowed_roles call uses_repository body_fingerprint
         annotations_authoritative annotation annotation_flow as_node node_ref return_node
-        return_value end_flow error_event continue_loop break_loop argument
+        return_value end_flow error_event continue_loop break_loop continue_at argument
       ].freeze
       CONTRACT = %i[
         parameter return_type documentation allow_concurrent_execution apply_entity_access
         mark_as_used excluded allowed_roles call uses_repository body_fingerprint annotations_authoritative
       ].freeze
       STRUCTURES = %i[decision type_decision rule_decision loop_over while_loop rescue_all].freeze
-      TERMINALS = %i[return_value end_flow error_event continue_loop break_loop].freeze
+      TERMINALS = %i[return_value end_flow error_event continue_loop break_loop continue_at].freeze
       KEYWORDS = %w[alias and begin break case class def defined do else elsif end ensure false for if
                     in module next nil not or redo rescue retry return self super then true undef
                     unless until when while yield BEGIN END].freeze

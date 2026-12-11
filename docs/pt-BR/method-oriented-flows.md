@@ -119,6 +119,28 @@ O método principal é autoritativo: editar uma atividade, reordenar suas chamad
 mudar uma ramificação ou remover um método de sua sequência altera a definição
 compilada. Os métodos não são comentários ou uma segunda representação decorativa.
 
+Quando dois caminhos que não são ramos da mesma decisão chegam à mesma atividade,
+por exemplo um caminho de erro e um ramo, a atividade é escrita uma vez. O caminho
+que a declara marca a atividade com `as_node`, e cada outro caminho termina com
+`continue_at`:
+
+```ruby
+def create_feedback
+  create_object 'Feedback.Feedback', as: :NewFeedback
+  as_node 'join_1'
+  return_value '$NewFeedback'
+end
+
+def handle_error
+  continue_at 'join_1'
+end
+```
+
+O modelo gerado tem uma atividade atrás de um merge, como o Studio Pro desenha.
+Escrever a atividade uma vez por caminho declararia a variável dela duas vezes, o
+que o Mendix recusa. `continue_at` exige uma marca declarada no mesmo fluxo e um
+passo ou ramo anterior no próprio caminho.
+
 ## Exportação e compatibilidade
 
 O modo Ruby exporta serviços como o exemplo acima. O modo Mendix usa a mesma API

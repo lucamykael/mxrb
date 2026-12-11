@@ -37,6 +37,27 @@ use `if_true:`/`if_false:` and `cases:` to avoid structure hashes in public sour
 Loop control restrictions remain in effect across methods. Rule decisions retain
 ordered argument mappings; inheritance decisions retain their types/default arm.
 
+When two paths that are not the branches of one decision reach the same activity,
+for example an error path and a branch, the activity is written once. The path that
+declares it labels it with `as_node`, and every other path ends with `continue_at`:
+
+```ruby
+def create_feedback
+  create_object 'Feedback.Feedback', as: :NewFeedback
+  as_node 'join_1'
+  return_value '$NewFeedback'
+end
+
+def handle_error
+  continue_at 'join_1'
+end
+```
+
+The generated model has one activity behind a merge, as Studio Pro draws it.
+Writing the activity once per path would declare its variable twice, which Mendix
+refuses. `continue_at` needs a label declared in the same flow and a preceding
+step or branch on its own path.
+
 Services register their completed methods with `flow :microflow, main: :main_line`
 (also `:nanoflow` and `:rule`). The Mendix export uses
 `microflow :Name, plan: Class.new(Mxrb::Dsl::FlowProgram) { ... }`, keeping each

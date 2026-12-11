@@ -26,7 +26,7 @@ Entregue na `main` em 11 de dezembro de 2026, ainda sem versão publicada:
 | Troca de tipo de widget em página exportada | [#283](https://github.com/lucamykael/mxrb/pull/283) | MxBuild 11.12.1 e `mx check` sem erros no projeto editado. |
 | Doze cops fora do `.rubocop_todo.yml` | [#284](https://github.com/lucamykael/mxrb/pull/284) | RuboCop 1.93.0 fixado e sem ofensas. |
 | Recusa explícita do Mendix 5 na compilação nativa | [#285](https://github.com/lucamykael/mxrb/pull/285) | Specs do compilador e do bootstrap. |
-| Limites da reconstrução sem baseline nativo | [#280](https://github.com/lucamykael/mxrb/pull/280), [#286](https://github.com/lucamykael/mxrb/pull/286) | Sudoku 11.12.1: zero diferenças com baseline; 2.983 sem `native_units.json`, com falha no MxBuild. |
+| Limites da reconstrução sem baseline nativo | [#280](https://github.com/lucamykael/mxrb/pull/280), [#286](https://github.com/lucamykael/mxrb/pull/286) | Sudoku 11.12.1: zero diferenças com baseline; 2.983 sem `native_units.json`, com falha no MxBuild (corrigida depois; hoje 2.903 e pacote gerado). |
 | Cache das dependências do oráculo legado no CI | [#287](https://github.com/lucamykael/mxrb/pull/287) | Downloads repetidos do Maven Central evitados entre execuções. |
 
 Limites que permanecem abertos:
