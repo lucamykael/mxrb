@@ -19,6 +19,7 @@ module Mxrb
       def initialize(name, flow_metadata: {}, preserve_native_pages: false)
         @name             = name.to_s
         @metadata         = {}
+        @folders          = {}
         @flow_metadata    = flow_metadata
         @flow_metadata_offsets = Hash.new(0)
         @preserve_native_pages = preserve_native_pages
@@ -336,6 +337,21 @@ module Mxrb
         Dir[File.join(dir, '*.rb')].sort.each { |path| evaluate(path) }
       end
 
+      # Places documents of this module in a Studio Pro folder, given as a path
+      # such as "Orders/Approval". Without documents it declares an empty folder.
+      # Two documents that share a name are told apart by kind: `page: :Overview`.
+      def folder(path, *documents, **by_kind)
+        key = path.to_s
+        raise ArgumentError, "invalid folder path: #{path.inspect}" unless key.match?(%r{\A[^/]+(/[^/]+)*\z})
+
+        members = documents.map { [_1.to_s, nil] } +
+                  by_kind.flat_map { |kind, names| Array(names).map { [_1.to_s, kind.to_s] } }
+        other, placed = @folders.find { |folder, current| folder != key && current.intersect?(members) }
+        raise ArgumentError, "#{(placed & members).first.first} is already in folder #{other}" if other
+
+        @folders[key] = @folders.fetch(key, []) | members
+      end
+
       # Position of the module in the app; theme modules are applied in this order.
       def sort_index(value)
         @metadata['NewSortIndex'] = Float(value)
@@ -357,7 +373,7 @@ module Mxrb
 
       def to_h
         {
-          name: @name, metadata: @metadata, entities: @entities, pages: @pages,
+          name: @name, metadata: @metadata, folders: @folders, entities: @entities, pages: @pages,
           microflows: @microflows, nanoflows: @nanoflows,
           rules: @rules,
           repositories: @repositories, menus: @menus, module_roles: @module_roles,

@@ -100,6 +100,26 @@ Modul installiert wurde; es akzeptiert auch `guid:` und `version_guid:`. Der
 Export schreibt diese Zeilen, sodass sie einen Rebuild ohne native Baseline
 überstehen.
 
+## Dokumentordner
+
+Ein Modul legt seine Dokumente über den Pfad in Studio-Pro-Ordner:
+
+```ruby
+self.module :Sales do
+  folder "Orders/Approval", :Approve, :Reject
+  folder "Orders/Approval", page: :Overview
+  folder "Archive"
+end
+```
+
+Fehlende Ordner werden angelegt, und ein Dokument wird verschoben, wenn sich
+seine Zeile ändert. Ein Ordner ohne Dokumente wird allein deklariert. Tragen
+zwei Dokumente des Moduls denselben Namen, unterscheidet sie die Art (`page:`,
+`microflow:`, `constant:`, `java_action:` usw.). Ein Name, den das Modul nicht
+hat oder der auf mehrere Dokumente passt, wird abgelehnt. Der Export schreibt
+eine Zeile pro Dokument, sodass Ordner einen Rebuild ohne native Baseline
+überstehen.
+
 ## Native Baseline
 
 Der Export schreibt `.mxrb/native_units.json` als verlustfreie Baseline und

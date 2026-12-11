@@ -274,6 +274,25 @@ app. `marketplace` records the package the module was installed from; it also
 accepts `guid:` and `version_guid:`. The export writes these lines, so they
 survive a rebuild without the native baseline.
 
+## Document folders
+
+A module places its documents in Studio Pro folders by path:
+
+```ruby
+self.module :Sales do
+  folder "Orders/Approval", :Approve, :Reject
+  folder "Orders/Approval", page: :Overview
+  folder "Archive"
+end
+```
+
+Missing folders are created, and a document is moved when its line changes. A
+folder without documents is declared on its own. When two documents of the
+module share a name, the kind tells them apart (`page:`, `microflow:`,
+`constant:`, `java_action:` and so on). A name the module does not have, or one
+that matches more than one document, is refused. The export writes one line per
+document, so folders survive a rebuild without the native baseline.
+
 ## Native baseline and editable deep structures
 
 `mxrb export` writes `.mxrb/native_units.json` with the original BSON payloads

@@ -2115,11 +2115,55 @@ module Mxrb
           mpr, module_id, mod.fetch(:name).to_s, mod.fetch(:entities)
         )
         write_documents(mpr, module_id, mod)
+        place_documents_in_folders(mpr, module_id, mod.fetch(:folders, {}))
         @progress.advance(detail: "module #{mod.fetch(:name)}")
       end
       write_project_security(mpr, root_id, @definition[:security]) if @definition[:security]
       write_project_navigation(mpr, root_id, @definition[:navigation]) if @definition[:navigation]
       @progress.advance(detail: 'project security and navigation')
+    end
+
+    # A declared folder is where its documents end up, wherever they were written.
+    def place_documents_in_folders(mpr, module_id, folders)
+      return if folders.empty?
+
+      documents = collect_documents(mpr, module_id).group_by { mpr.parse_contents(_1)['Name'].to_s }
+      folders.each do |path, members|
+        folder_id = ensure_folder_path(mpr, module_id, path)
+        members.each do |name, kind|
+          raw = folder_member(mpr, documents.fetch(name, []), path, name, kind)
+          next if raw['ContainerID'] == folder_id
+
+          mpr.relocate_unit(raw.fetch('UnitID'), container_uuid: folder_id, containment_name: 'Documents')
+        end
+      end
+    end
+
+    def folder_member(mpr, candidates, path, name, kind)
+      candidates = candidates.select { document_kind(mpr.parse_contents(_1)) == kind } if kind
+      label = [kind, name].compact.join(' ')
+      raise ValidationError, "folder #{path} names a document the module does not have: #{label}" if candidates.empty?
+      return candidates.first if candidates.one?
+
+      kinds = candidates.map { document_kind(mpr.parse_contents(_1)) }.join(', ')
+      raise ValidationError, "folder #{path}: #{name} names more than one document; say which (#{kinds})"
+    end
+
+    # "Pages$Page" is a page, "JavaActions$JavaAction" a java_action.
+    def document_kind(doc)
+      doc['$Type'].to_s.split('$').last.gsub(/([a-z\d])([A-Z])/, '\1_\2').downcase
+    end
+
+    def ensure_folder_path(mpr, module_id, path)
+      path.split('/').reduce(module_id) do |parent, name|
+        existing = mpr.children_of(parent).find do |raw|
+          raw['ContainmentName'] == 'Folders' && mpr.parse_contents(raw)['Name'] == name
+        end
+        existing&.fetch('UnitID') || mpr.insert_unit(
+          container_uuid: parent, containment_name: 'Folders',
+          contents_doc: { '$ID' => SecureRandom.uuid, '$Type' => 'Projects$Folder', 'Name' => name }
+        )
+      end
     end
 
     def preflight_page_overlays!(mpr, root_id)
