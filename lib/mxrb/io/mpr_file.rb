@@ -232,9 +232,7 @@ module Mxrb
 
         contents_doc = compatible_document(contents_doc)
         uuid = unit_uuid || BsonCodec.extract_id(contents_doc['$ID']) || SecureRandom.uuid
-        unless contents_doc.key?('$ID')
-          contents_doc = { '$ID' => uuid }.merge(contents_doc)
-        end
+        contents_doc = { '$ID' => uuid }.merge(contents_doc) unless contents_doc.key?('$ID')
         insert_unit_bytes(unit_uuid: uuid, container_uuid:, containment_name:,
                           bson_bytes: serialize_contents(contents_doc))
       end
