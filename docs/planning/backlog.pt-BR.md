@@ -1,14 +1,18 @@
 # Backlog do MXRB
 
-Atualizado em 28 de novembro de 2026. Lote iniciado após `1151aec` (PR #258)
+Atualizado em 11 de dezembro de 2026. Lote iniciado após `1151aec` (PR #258)
 e entregue no [PR #259](https://github.com/lucamykael/mxrb/pull/259).
 
-A continuação local está na branch `feature/mpr-editability`. O [backlog de
+A continuação de editabilidade foi integrada no
+[PR #268](https://github.com/lucamykael/mxrb/pull/268) e publicada na versão
+0.1.7 em 29 de novembro de 2026. O [backlog de
 editabilidade](ruby-editability.pt-BR.md) registra os contratos EDIT-001 a EDIT-009,
 as correções e as provas de negócio, Marketplace e recursos compartilhados.
 A [evidência local](../evidence/ruby-editability-local-2026-11-28.json) complementa
-o lote anterior. As demandas desse lote estão concluídas; a publicação da
-próxima release foi autorizada após a certificação local.
+o lote anterior. As demandas dos dois lotes estão concluídas e não há demanda
+aberta neste backlog. As recomendações contextuais da CLI (`--recommend`,
+[PR #272](https://github.com/lucamykael/mxrb/pull/272)) entraram na `main`
+depois da 0.1.7.
 
 ## Demandas
 
