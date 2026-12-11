@@ -45,7 +45,7 @@ module Mxrb
           directory, file = layer.split('/')
           %(evaluate File.join(__dir__, "#{directory}", "#{file}.rb"))
         end
-        body = [*module_metadata_lines(mod), *layers].map { "  #{_1}" }.join("\n")
+        body = [*module_metadata_lines(mod), *layers, *module_folder_lines(mod)].map { "  #{_1}" }.join("\n")
         "# frozen_string_literal: true\n\nself.module #{symbol(mod.name)} do\n#{body}\nend\n"
       end
 
@@ -58,6 +58,40 @@ module Mxrb
         lines << 'theme_module' if doc['IsThemeModule'] == true
         lines << "marketplace #{marketplace_arguments(doc)}".strip if doc['FromAppStore'] == true
         lines
+      end
+
+      # One line per document keeps a move in Studio Pro a one-line change here.
+      def module_folder_lines(mod)
+        documents = mod.mpr.children_of(mod.id).select { _1['ContainmentName'] == 'Documents' }
+        shared = folder_document_names(mod, mod.id, documents.map { mod.mpr.parse_contents(_1)['Name'].to_s })
+                 .tally.select { |_name, count| count > 1 }
+        folder_lines(mod, mod.id, [], shared)
+      end
+
+      def folder_document_names(mod, parent, names)
+        mod.mpr.children_of(parent).each do |raw|
+          names << mod.mpr.parse_contents(raw)['Name'].to_s if raw['ContainmentName'] == 'Documents' && parent != mod.id
+          folder_document_names(mod, raw.fetch('UnitID'), names) if raw['ContainmentName'] == 'Folders'
+        end
+        names
+      end
+
+      def folder_lines(mod, parent, prefix, shared)
+        mpr = mod.mpr
+        mpr.children_of(parent).select { _1['ContainmentName'] == 'Folders' }.flat_map do |raw|
+          path = [*prefix, mpr.parse_contents(raw)['Name'].to_s]
+          members = mpr.children_of(raw.fetch('UnitID')).select { _1['ContainmentName'] == 'Documents' }
+          lines = members.map { "folder #{ruby(path.join('/'))}, #{folder_member(mpr.parse_contents(_1), shared)}" }
+          lines = ["folder #{ruby(path.join('/'))}"] if lines.empty?
+          [*lines, *folder_lines(mod, raw.fetch('UnitID'), path, shared)]
+        end
+      end
+
+      def folder_member(doc, shared)
+        name = symbol(doc['Name'].to_s)
+        return name unless shared.key?(doc['Name'].to_s)
+
+        "#{doc['$Type'].to_s.split('$').last.gsub(/([a-z\d])([A-Z])/, '\1_\2').downcase}: #{name}"
       end
 
       def marketplace_arguments(doc)

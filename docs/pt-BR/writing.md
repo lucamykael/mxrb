@@ -140,6 +140,26 @@ aplicados. `theme_module` marca um módulo cujo estilo vale para o app inteiro.
 `guid:` e `version_guid:`. A exportação escreve essas linhas, então elas
 sobrevivem a uma reconstrução sem o baseline nativo.
 
+## Pastas de documentos
+
+Um módulo coloca seus documentos em pastas do Studio Pro pelo caminho:
+
+```ruby
+self.module :Sales do
+  folder "Orders/Approval", :Approve, :Reject
+  folder "Orders/Approval", page: :Overview
+  folder "Archive"
+end
+```
+
+Pastas que faltam são criadas, e um documento muda de pasta quando a linha dele
+muda. Uma pasta sem documentos é declarada sozinha. Quando dois documentos do
+módulo têm o mesmo nome, o tipo os distingue (`page:`, `microflow:`,
+`constant:`, `java_action:` e assim por diante). Um nome que o módulo não tem,
+ou que corresponde a mais de um documento, é recusado. A exportação escreve uma
+linha por documento, então as pastas sobrevivem a uma reconstrução sem o
+baseline nativo.
+
 ## Baseline nativo e estruturas profundas
 
 `mxrb export` grava `.mxrb/native_units.json` como baseline sem perdas e
