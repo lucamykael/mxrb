@@ -161,6 +161,22 @@ próprio nome contém barra é dada como lista: `folder ["Docs", "In/Out"], :Rea
 linha por documento, então as pastas sobrevivem a uma reconstrução sem o
 baseline nativo.
 
+## Tipos de variável e ações de página
+
+Uma variável criada recebe um tipo primitivo ou nomeia o que ela guarda:
+
+```ruby
+create_variable :State, type: enum_of("Sales.Status"), value: "Sales.Status.Open"
+create_variable :Current, type: object_of("Sales.Order"), value: "$Order"
+create_variable :Others, type: list_of("Sales.Order"), value: "empty"
+create_variable :Label, type: :string, value: "''"
+```
+
+A exportação escreve as mesmas formas, então a enumeração ou a entidade
+sobrevive a uma reconstrução feita só a partir do Ruby. Uma ação de página
+nomeada sem o módulo, como `on_click microflow: :Save`, é um documento do
+módulo da página.
+
 ## Baseline nativo e estruturas profundas
 
 `mxrb export` grava `.mxrb/native_units.json` como baseline sem perdas e

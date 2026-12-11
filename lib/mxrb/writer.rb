@@ -5142,6 +5142,7 @@ module Mxrb
         return doc
       end
 
+      page = with_qualified_handlers(page, module_name) if module_name && baseline.nil?
       context_entity = page_context_entity(page, module_name)
       widgets = page.fetch(:widgets, []).map { widget_doc(_1, context_entity:, module_name:) }
       # Backwards-compatible page-level bindings target widgets by name.
@@ -5651,11 +5652,18 @@ module Mxrb
       document
     end
 
+    # A handler named without its module belongs to the module of the page.
+    def with_qualified_handlers(page, module_name)
+      declared = deep_copy(page.slice(:widgets, :events))
+      qualify_edit_widget_handlers!(declared, module_name)
+      page.merge(declared)
+    end
+
     def qualify_edit_widget_handlers!(value, module_name)
       case value
       when Hash
         Array(value[:events]).each do |event|
-          if %w[page microflow nanoflow].include?(event[:kind].to_s) && !event.fetch(:handler).include?('.')
+          if %w[page microflow nanoflow].include?(event[:kind].to_s) && !event.fetch(:handler).to_s.include?('.')
             event[:handler] = "#{module_name}.#{event.fetch(:handler)}"
           end
         end
@@ -8177,7 +8185,8 @@ module Mxrb
         '$Type' => 'Forms$FormSettings',
         'Form' => activity[:page]
       }
-      if major >= 11
+      modern = modern_page_settings?
+      if modern
         settings['ParameterMappings'] = IO::BsonCodec.build_array(
           Array(activity[:mappings]).map { page_parameter_mapping_doc(_1) }, marker: 2
         )
@@ -8195,9 +8204,16 @@ module Mxrb
         'ErrorHandlingType' => 'Rollback',
         'FormSettings' => settings
       }
-      doc['FormObjectVariable'] = activity[:variable].to_s unless major >= 11 || activity[:variable].to_s.empty?
+      doc['FormObjectVariable'] = activity[:variable].to_s unless modern || activity[:variable].to_s.empty?
       doc['NumberOfPagesToClose'] = activity[:close_pages].to_s if major >= 8
       doc
+    end
+
+    # Page settings with parameter mappings and a title template. MxBuild 10.24
+    # refuses the earlier form; the versions between 10.0 and 10.24 were not checked.
+    def modern_page_settings?
+      major, minor = @definition.fetch(:version).to_s.split('.').map(&:to_i)
+      major >= 11 || (major == 10 && minor >= 24)
     end
 
     def page_title_template_doc(translations)
@@ -8525,6 +8541,8 @@ module Mxrb
     end
 
     def variable_type_doc(type)
+      return { '$ID' => SecureRandom.uuid }.merge(type) if type.is_a?(Hash)
+
       native_type = type.to_s
       unless native_type.include?('$')
         type_name = native_type.split('_').map(&:capitalize).join

@@ -122,6 +122,22 @@ dessen eigener Name einen Schrägstrich enthält, wird als Liste angegeben:
 eine Zeile pro Dokument, sodass Ordner einen Rebuild ohne native Baseline
 überstehen.
 
+## Variablentypen und Seitenaktionen
+
+Eine erstellte Variable erhält einen primitiven Typ oder benennt, was sie hält:
+
+```ruby
+create_variable :State, type: enum_of("Sales.Status"), value: "Sales.Status.Open"
+create_variable :Current, type: object_of("Sales.Order"), value: "$Order"
+create_variable :Others, type: list_of("Sales.Order"), value: "empty"
+create_variable :Label, type: :string, value: "''"
+```
+
+Der Export schreibt dieselben Formen, sodass die Enumeration oder die Entität
+einen Neuaufbau allein aus dem Ruby übersteht. Eine Seitenaktion ohne
+Modulnamen, etwa `on_click microflow: :Save`, ist ein Dokument des Moduls der
+Seite.
+
 ## Native Baseline
 
 Der Export schreibt `.mxrb/native_units.json` als verlustfreie Baseline und
