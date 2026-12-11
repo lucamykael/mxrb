@@ -70,6 +70,7 @@ module Mxrb
       asset_manifest = project_asset_manifest
       total = 4 + native_units.count { _1['containment'] != 'Modules' } +
               @definition.fetch(:modules).size + Array(asset_manifest&.fetch('files', [])).size
+      created = [@path, File.join(File.dirname(@path), 'mprcontents')].reject { File.exist?(_1) }
       Progress.with("Generating #{File.basename(@path)}", total:) do |progress|
         @progress = progress
         seed_output! if @reuse && !File.exist?(@path)
@@ -109,6 +110,14 @@ module Mxrb
         progress.advance(detail: 'design system')
       end
       self
+    rescue StandardError
+      # A generation that fails leaves no project behind: what it had written so
+      # far opens as a valid, nearly empty project. An output that was already
+      # there is kept as the rolled-back transaction left it.
+      mpr&.close
+      mpr = nil
+      FileUtils.rm_rf(created) if created
+      raise
     ensure
       @progress = Progress::NullTask.instance
       mpr&.close
