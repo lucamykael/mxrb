@@ -18,6 +18,7 @@ module Mxrb
 
       def initialize(name, flow_metadata: {}, preserve_native_pages: false)
         @name             = name.to_s
+        @metadata         = {}
         @flow_metadata    = flow_metadata
         @flow_metadata_offsets = Hash.new(0)
         @preserve_native_pages = preserve_native_pages
@@ -335,9 +336,28 @@ module Mxrb
         Dir[File.join(dir, '*.rb')].sort.each { |path| evaluate(path) }
       end
 
+      # Position of the module in the app; theme modules are applied in this order.
+      def sort_index(value)
+        @metadata['NewSortIndex'] = Float(value)
+      end
+
+      # The module carries styling that Studio Pro applies to the whole app.
+      def theme_module(value = true)
+        @metadata['IsThemeModule'] = value == true
+      end
+
+      # The Marketplace package this module was installed from.
+      def marketplace(package_id: nil, guid: nil, version: nil, version_guid: nil)
+        @metadata['FromAppStore'] = true
+        {
+          'AppStorePackageIdString' => package_id, 'AppStoreGuid' => guid,
+          'AppStoreVersion' => version, 'AppStoreVersionGuid' => version_guid
+        }.each { |key, value| @metadata[key] = value.to_s unless value.nil? }
+      end
+
       def to_h
         {
-          name: @name, entities: @entities, pages: @pages,
+          name: @name, metadata: @metadata, entities: @entities, pages: @pages,
           microflows: @microflows, nanoflows: @nanoflows,
           rules: @rules,
           repositories: @repositories, menus: @menus, module_roles: @module_roles,

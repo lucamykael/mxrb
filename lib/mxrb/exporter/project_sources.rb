@@ -40,17 +40,31 @@ module Mxrb
       end
 
       def module_source(mod)
-        <<~RUBY
-          # frozen_string_literal: true
+        layers = %w[domain/model application/application presentation/presentation
+                    infrastructure/infrastructure security/security].map do |layer|
+          directory, file = layer.split('/')
+          %(evaluate File.join(__dir__, "#{directory}", "#{file}.rb"))
+        end
+        body = [*module_metadata_lines(mod), *layers].map { "  #{_1}" }.join("\n")
+        "# frozen_string_literal: true\n\nself.module #{symbol(mod.name)} do\n#{body}\nend\n"
+      end
 
-          self.module #{symbol(mod.name)} do
-            evaluate File.join(__dir__, "domain", "model.rb")
-            evaluate File.join(__dir__, "application", "application.rb")
-            evaluate File.join(__dir__, "presentation", "presentation.rb")
-            evaluate File.join(__dir__, "infrastructure", "infrastructure.rb")
-            evaluate File.join(__dir__, "security", "security.rb")
-          end
-        RUBY
+      # What Studio Pro knows about the module itself: its position, whether it
+      # styles the app and which Marketplace package it came from.
+      def module_metadata_lines(mod)
+        doc = mod.mpr.parse_contents(mod.mpr.unit(mod.id))
+        lines = []
+        lines << "sort_index #{ruby(doc['NewSortIndex'].to_f)}" if doc.key?('NewSortIndex')
+        lines << 'theme_module' if doc['IsThemeModule'] == true
+        lines << "marketplace #{marketplace_arguments(doc)}".strip if doc['FromAppStore'] == true
+        lines
+      end
+
+      def marketplace_arguments(doc)
+        {
+          package_id: 'AppStorePackageIdString', guid: 'AppStoreGuid',
+          version: 'AppStoreVersion', version_guid: 'AppStoreVersionGuid'
+        }.filter_map { |option, key| "#{option}: #{ruby(doc[key].to_s)}" unless doc[key].to_s.empty? }.join(', ')
       end
 
       def project_security_doc(project)

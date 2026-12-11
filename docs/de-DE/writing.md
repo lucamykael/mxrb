@@ -81,6 +81,25 @@ diese Kollision den Start von Mendix mit `NoSuchElementException: ModelStartEven
 ist hier nur das XML-Austauschformat; MXRB schreibt es direkt in Ruby und
 installiert oder startet kein Java-JUnit-Framework.
 
+## Modul-Metadaten
+
+Ein Modul deklariert, was Studio Pro über das Modul selbst weiß:
+
+```ruby
+self.module :Atlas_Core do
+  sort_index 38.0
+  theme_module
+  marketplace package_id: "117187", version: "4.1.3"
+end
+```
+
+`sort_index` ist seine Position in der App und die Reihenfolge, in der
+Theme-Module angewendet werden. `theme_module` markiert ein Modul, dessen
+Styling für die ganze App gilt. `marketplace` hält das Paket fest, aus dem das
+Modul installiert wurde; es akzeptiert auch `guid:` und `version_guid:`. Der
+Export schreibt diese Zeilen, sodass sie einen Rebuild ohne native Baseline
+überstehen.
+
 ## Native Baseline
 
 Der Export schreibt `.mxrb/native_units.json` als verlustfreie Baseline und

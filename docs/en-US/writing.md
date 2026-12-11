@@ -256,6 +256,24 @@ local directories or Git repositories. Installation uses a staging directory,
 rejects unsafe paths and writes `.mxrb/modules.lock.json` with version, source,
 ref and a SHA-256 digest of installed files.
 
+## Module metadata
+
+A module declares what Studio Pro knows about the module itself:
+
+```ruby
+self.module :Atlas_Core do
+  sort_index 38.0
+  theme_module
+  marketplace package_id: "117187", version: "4.1.3"
+end
+```
+
+`sort_index` is its position in the app, and the order in which theme modules
+are applied. `theme_module` marks a module whose styling applies to the whole
+app. `marketplace` records the package the module was installed from; it also
+accepts `guid:` and `version_guid:`. The export writes these lines, so they
+survive a rebuild without the native baseline.
+
 ## Native baseline and editable deep structures
 
 `mxrb export` writes `.mxrb/native_units.json` with the original BSON payloads
