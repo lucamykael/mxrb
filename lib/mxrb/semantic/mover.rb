@@ -39,7 +39,7 @@ module Mxrb
     # Cross-module move: relocates a unit AND renames its qualified name across
     # the project so that all references stay consistent.
     class CrossModuleMovePlan
-      attr_reader :source, :target, :before_container, :rename_changes
+      attr_reader :source, :target, :before_container
 
       def initialize(project:, source:, target:, rename_plan:, before_container:, containment_name:)
         @project = project

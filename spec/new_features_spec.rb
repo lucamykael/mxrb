@@ -148,7 +148,7 @@ RSpec.describe 'new features' do
     it 'adds an attribute to an existing entity' do
       Dir.mktmpdir do |dir|
         path = make_project(dir) do
-          self.module(:Shop) { entity :Product do; string :Name; end }
+          self.module(:Shop) { entity(:Product) { string :Name } }
         end
 
         Mxrb.open(path, readonly: false) do |project|
@@ -186,7 +186,7 @@ RSpec.describe 'new features' do
     it 'raises if the attribute already exists' do
       Dir.mktmpdir do |dir|
         path = make_project(dir) do
-          self.module(:M) { entity :E do; string :Name; end }
+          self.module(:M) { entity(:E) { string :Name } }
         end
 
         Mxrb.open(path, readonly: false) do |project|
@@ -270,7 +270,7 @@ RSpec.describe 'new features' do
       Dir.mktmpdir do |dir|
         path = make_project(dir) do
           self.module(:M) do
-            entity :E do; string :Name; end
+            entity(:E) { string :Name }
             microflow :UseIt do
               retrieve_objects 'M.E', as: :items
               change_object :items do
@@ -306,7 +306,7 @@ RSpec.describe 'new features' do
     it 'changes type and default' do
       Dir.mktmpdir do |dir|
         path = make_project(dir) do
-          self.module(:M) { entity :E do; string :Score; end }
+          self.module(:M) { entity(:E) { string :Score } }
         end
 
         Mxrb.open(path, readonly: false) do |project|
@@ -364,7 +364,7 @@ RSpec.describe 'new features' do
 
     it 'raises if no changes specified' do
       Dir.mktmpdir do |dir|
-        path = make_project(dir) { self.module(:M) { entity :E do; string :X; end } }
+        path = make_project(dir) { self.module(:M) { entity(:E) { string :X } } }
 
         Mxrb.open(path, readonly: false) do |project|
           expect { project.plan_change_attribute('M.E/X') }
@@ -450,7 +450,7 @@ RSpec.describe 'new features' do
       Dir.mktmpdir do |dir|
         path = make_project(dir) do
           self.module(:M) do
-            entity :Target do; string :Name; end
+            entity(:Target) { string :Name }
             microflow :Use do
               retrieve_objects 'M.Target', as: :items
             end
@@ -492,7 +492,7 @@ RSpec.describe 'new features' do
     it 'rolls back all changes when a plan in the batch fails' do
       Dir.mktmpdir do |dir|
         path = make_project(dir) do
-          self.module(:M) { entity :E do; string :Existing; end }
+          self.module(:M) { entity(:E) { string :Existing } }
         end
 
         Mxrb.open(path, readonly: false) do |project|
@@ -616,8 +616,8 @@ RSpec.describe 'new features' do
 
     it 'generates a PR comment body with a Markdown table including changed detail' do
       result = make_compare_result(
-        proc { self.module(:M) { entity :E do; string :Name; end } },
-        proc { self.module(:M) { entity :E do; decimal :Name; end } }
+        proc { self.module(:M) { entity(:E) { string :Name } } },
+        proc { self.module(:M) { entity(:E) { decimal :Name } } }
       )
       ann = Mxrb::Github::Annotator.new(result)
 
@@ -835,7 +835,7 @@ RSpec.describe 'new features' do
         end
 
         # Prime the cache
-        Mxrb.open(path, readonly: false) { |p| p.semantic_index }
+        Mxrb.open(path, readonly: false, &:semantic_index)
 
         # Mutate — should write new cache with updated fingerprint
         Mxrb.open(path, readonly: false) do |project|
@@ -859,7 +859,7 @@ RSpec.describe 'new features' do
           self.module(:Second)
         end
 
-        Mxrb.open(path, readonly: false) { |project| project.semantic_index }
+        Mxrb.open(path, readonly: false, &:semantic_index)
 
         Mxrb.open(path, readonly: false) do |project|
           flow = project.find_artifact('First.Moved', kind: :microflow)
@@ -887,7 +887,7 @@ RSpec.describe 'new features' do
             end
           end
         end
-        Mxrb.open(path, readonly: false) { |project| project.semantic_index }
+        Mxrb.open(path, readonly: false, &:semantic_index)
 
         db = SQLite3::Database.new(path)
         valid = JSON.parse(db.get_first_value('SELECT IndexData FROM _MxrbIndexCache'))
@@ -924,12 +924,10 @@ RSpec.describe 'new features' do
       Dir.mktmpdir do |dir|
         path = make_project(dir) { self.module(:M) { entity :E } }
 
-        Mxrb.open(path, readonly: true) do |project|
-          project.semantic_index # should build but not persist
-        end
+        Mxrb.open(path, readonly: true, &:semantic_index)
 
         db = SQLite3::Database.new(path)
-        tables = db.execute("SELECT name FROM sqlite_master WHERE type='table'").map { _1.first }
+        tables = db.execute("SELECT name FROM sqlite_master WHERE type='table'").map(&:first)
         expect(tables).not_to include('_MxrbIndexCache')
         db.close
       end
@@ -939,13 +937,13 @@ RSpec.describe 'new features' do
       Dir.mktmpdir do |dir|
         path = make_project(dir) do
           self.module(:M) do
-            entity :Product do; string :Name; end
-            microflow :Use do; retrieve_objects 'M.Product', as: :items; end
+            entity(:Product) { string :Name }
+            microflow(:Use) { retrieve_objects 'M.Product', as: :items }
           end
         end
 
         # Prime cache
-        Mxrb.open(path, readonly: false) { |p| p.semantic_index }
+        Mxrb.open(path, readonly: false, &:semantic_index)
 
         # Use from cache
         Mxrb.open(path, readonly: false) do |project|

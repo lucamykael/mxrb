@@ -362,7 +362,7 @@ RSpec.describe Mxrb::Runtime do
 end
 
 RSpec.describe Mxrb::Runtime::Executor do
-  Status = Struct.new(:success?)
+  let(:status) { Struct.new(:success?) }
 
   around do |example|
     Dir.mktmpdir do |dir|
@@ -494,11 +494,11 @@ RSpec.describe Mxrb::Runtime::Executor do
     expect { @executor.send(:build, @project, @dir) }
       .to raise_error(Mxrb::FunctionalTestError, /bad build/)
 
-    allow(@executor).to receive(:capture).and_return(['unzipped', Status.new(true)])
+    allow(@executor).to receive(:capture).and_return(['unzipped', status.new(true)])
     allow(@executor).to receive(:collect_runtime).and_return('runtime output')
     expect(@executor.send(:start_runtime, 'runtime.zip', @dir)).to eq('runtime output')
 
-    allow(@executor).to receive(:capture).and_return(['bad zip', Status.new(false)])
+    allow(@executor).to receive(:capture).and_return(['bad zip', status.new(false)])
     expect { @executor.send(:start_runtime, 'runtime.zip', @dir) }
       .to raise_error(Mxrb::FunctionalTestError, /bad zip/)
   end
@@ -574,7 +574,7 @@ RSpec.describe Mxrb::Runtime::Executor do
 end
 
 RSpec.describe Mxrb::Runtime::DockerExecutor do
-  DockerStatus = Struct.new(:success?)
+  let(:status) { Struct.new(:success?) }
 
   around do |example|
     Dir.mktmpdir do |dir|
@@ -622,11 +622,11 @@ RSpec.describe Mxrb::Runtime::DockerExecutor do
   end
 
   it 'validates Docker and the native Runtime distribution' do
-    allow(@executor).to receive(:capture).and_return(['docker', DockerStatus.new(true)])
+    allow(@executor).to receive(:capture).and_return(['docker', status.new(true)])
     expect { @executor.send(:validate_environment!) }.not_to raise_error
 
     allow(@executor).to receive(:capture)
-      .and_return(['missing daemon', DockerStatus.new(false)])
+      .and_return(['missing daemon', status.new(false)])
     expect { @executor.send(:validate_environment!) }
       .to raise_error(Mxrb::ToolchainError, /daemon/)
   end
@@ -670,7 +670,7 @@ RSpec.describe Mxrb::Runtime::DockerExecutor do
 
   it 'starts the runtime as the host user and reports unpack failures' do
     allow(@executor).to receive(:capture)
-      .and_return(['unzipped', DockerStatus.new(true)])
+      .and_return(['unzipped', status.new(true)])
     expect(@executor).to receive(:collect_runtime) do |_environment, command, root|
       expect(command).to include(
         '--user', "#{Process.uid}:#{Process.gid}", 'HOME=/tmp', 'runtime'
@@ -682,7 +682,7 @@ RSpec.describe Mxrb::Runtime::DockerExecutor do
       .to eq('runtime output')
 
     allow(@executor).to receive(:capture)
-      .and_return(['bad zip', DockerStatus.new(false)])
+      .and_return(['bad zip', status.new(false)])
     expect { @executor.send(:start_runtime, 'runtime.zip', @dir) }
       .to raise_error(Mxrb::FunctionalTestError, /bad zip/)
 

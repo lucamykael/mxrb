@@ -78,11 +78,7 @@ module Mxrb
         label = path.last.to_s
         module_name = infer_module(change)
 
-        level = if op == :removed
-                  'warning'
-                else
-                  (op == :added ? 'notice' : 'notice')
-                end
+        level = op == :removed ? 'warning' : 'notice'
         title   = "#{op.to_s.capitalize}: #{label}"
         message = format_message(change)
         file    = exported_file(path, module_name)

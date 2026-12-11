@@ -204,11 +204,10 @@ module Mxrb
               aggregate list, function: :count, as: count
               conditions << "$#{count} = #{expectation.equals}"
             end
+            emit_hook.call(self, test.cleanup)
             if conditions.empty?
-              emit_hook.call(self, test.cleanup)
               return_value 'true'
             else
-              emit_hook.call(self, test.cleanup)
               return_value "(#{conditions.join(' and ')})"
             end
             rescue_all do

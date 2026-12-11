@@ -32,7 +32,7 @@ module Mxrb
 
       def self.from_bson(doc)
         a                   = new
-        a.id                = IO::BsonCodec.extract_id(doc['$ID'] || doc["\$ID"])
+        a.id                = IO::BsonCodec.extract_id(doc['$ID'])
         a.name              = doc['name'] || doc['Name']
         a.documentation     = doc['documentation'] || doc['Documentation'] || ''
         a.data_storage_guid = doc['dataStorageGuid'] || doc['DataStorageGuid']
@@ -41,7 +41,7 @@ module Mxrb
         type_doc = doc['type'] || doc['Type'] || doc['newType'] || doc['NewType']
         a.raw_type_doc = type_doc
         if type_doc.is_a?(Hash)
-          storage_type = type_doc['$Type'] || type_doc["\$Type"]
+          storage_type = type_doc['$Type']
           a.type = REVERSE_TYPE_MAP[storage_type] || :string
           a.length = type_doc['length'] || type_doc['Length']
           a.localize_date = if type_doc.key?('localizeDate')
