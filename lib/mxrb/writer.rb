@@ -7109,52 +7109,34 @@ module Mxrb
       steps
     end
 
-    def build_root_rescue(rescue_block, err_pid, objects, flows, y_err)
+    # The error path may hold anything a branch can: decisions, loops, joins.
+    def build_root_rescue(rescue_block, origin_id, objects, flows, y_err)
+      annotations, activities = Array(rescue_block[:activities]).partition { _1[:type].to_sym == :annotation }
+      objects.concat(annotations.map { annotation_doc(_1) })
+      previous = origin_id
       x_err = 190
-      terminal = false
-      Array(rescue_block[:activities]).each_with_index do |act, i|
-        if act[:type].to_sym == :continue_at
-          terminal = true
-          flows << flow_join_arrival(err_pid, act, error: i.zero?)
-          break
+      activities.each_with_index do |activity, index|
+        if index.zero? && activity[:type].to_sym == :continue_at
+          flows << flow_join_arrival(origin_id, activity, error: true)
+          return nil
         end
-        act_id = flow_node_id(act)
-        object = case act[:type].to_sym
-                 when :return_event
-                   terminal = true
-                   flow_object_doc(
-                     act_id, 'Microflows$EndEvent', x_err, y_err, '20;20'
-                   ).merge('Documentation' => '', 'ReturnValue' => act[:expression].to_s)
-                 when :error_event
-                   terminal = true
-                   flow_object_doc(act_id, 'Microflows$ErrorEvent', x_err, y_err, '20;20')
-                 when :continue_event
-                   terminal = true
-                   flow_object_doc(act_id, 'Microflows$ContinueEvent', x_err, y_err, '20;20')
-                 when :break_event
-                   terminal = true
-                   flow_object_doc(act_id, 'Microflows$BreakEvent', x_err, y_err, '20;20')
-                 else
-                   build_activity(act, act_id, x_err, y_err)
-                 end
-        objects << object
-        if i.zero?
-          error_flow = sequence_flow_doc(err_pid, act_id)
-          mark_error_flow!(error_flow)
-          flows << error_flow
-        else
-          flows << sequence_flow_doc(err_pid, act_id)
+        if activity[:type].to_sym == :rescue_all
+          build_rescue_branch(
+            previous, activity[:activities], objects, flows, x_err, y_err + 120, rollback: activity[:rollback] == true
+          )
+          next
         end
-        err_pid = act_id
-        x_err  += 140
-      end
-      return if terminal
 
-      err_end_id = SecureRandom.uuid
-      objects << flow_object_doc(
-        err_end_id, 'Microflows$EndEvent', x_err, y_err, '20;20'
-      ).merge('Documentation' => '', 'ReturnValue' => '')
-      flows << sequence_flow_doc(err_pid, err_end_id)
+        before = objects.size
+        previous, x_err = process_activity(activity, index.zero? ? nil : previous, objects, flows, x_err, y_err)
+        flows << sequence_flow_doc(origin_id, objects[before].fetch('$ID')).tap { mark_error_flow!(_1) } if index.zero?
+        return nil unless previous
+      end
+
+      end_id = SecureRandom.uuid
+      objects << flow_object_doc(end_id, 'Microflows$EndEvent', x_err, y_err, '20;20')
+                 .merge('Documentation' => '', 'ReturnValue' => '')
+      flows << sequence_flow_doc(previous, end_id)
     end
 
     # Each node a continue_at names gets a merge in front of it, so the paths
@@ -7623,7 +7605,7 @@ module Mxrb
 
     def custom_error_handling_type
       major = @definition.fetch(:version).to_s.split('.').first.to_i
-      major >= 9 ? 'CustomWithoutRollBack' : 'Custom'
+      major >= 7 ? 'CustomWithoutRollBack' : 'Custom'
     end
 
     def flow_object_doc(id, type, x, y, size)
