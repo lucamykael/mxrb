@@ -185,8 +185,19 @@ infrastructure ────┘
 - dependências entre módulos devem passar por operações públicas documentadas,
   evitando acesso disperso aos detalhes internos de outro módulo.
 
-O Mendix não aplica essas restrições automaticamente; o `mxrb lint` deverá
-validá-las em uma etapa futura.
+O Mendix não aplica essas restrições automaticamente. O `mxrb lint` avisa, com
+a regra `forbidden_layer_dependency`, sobre três dependências:
+
+- página, snippet, layout ou nanoflow que referencia um artefato de
+  infraestrutura;
+- entidade cujo evento chama um microflow de infraestrutura;
+- artefato de infraestrutura que referencia a apresentação.
+
+A camada de cada artefato é a mesma da exportação: microflows `API_` e `INT_` e
+documentos de integração são infraestrutura; os demais microflows são
+aplicação. A regra é um aviso e não reprova o lint. Ela não cobre o que o
+Mendix nativo faz normalmente: microflow de aplicação que abre página ou chama
+integração, e entidade externa ligada ao seu serviço consumido.
 
 ## Arquivo raiz
 

@@ -485,9 +485,14 @@ ter prioridade quando disponíveis.
 
 ## 11. Regras de qualidade automatizáveis
 
-O futuro `mxrb lint` deve verificar:
+O `mxrb lint` já avisa sobre dependências proibidas entre camadas
+(`forbidden_layer_dependency`): apresentação que referencia infraestrutura,
+entidade cujo evento chama microflow de infraestrutura e infraestrutura que
+referencia apresentação. Chamadas de aplicação para apresentação ou
+infraestrutura não são avisadas, porque o Mendix nativo as usa normalmente.
 
-- dependências entre camadas;
+O `mxrb lint` ainda deve verificar:
+
 - ciclos entre módulos;
 - documentos públicos sem documentação;
 - entidade persistente sem access rules;

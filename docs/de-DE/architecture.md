@@ -55,6 +55,21 @@ infrastructure┘
 Der semantische Graph prüft fehlende Ziele, Zyklen, Modulgrenzen und verbotene
 Abhängigkeiten.
 
+`mxrb lint` warnt mit der Regel `forbidden_layer_dependency` vor drei
+Abhängigkeiten:
+
+- Seite, Snippet, Layout oder Nanoflow, die ein Infrastruktur-Artefakt
+  referenzieren;
+- Entität, deren Ereignis einen Infrastruktur-Microflow aufruft;
+- Infrastruktur-Artefakt, das die Präsentation referenziert.
+
+Die Schicht entspricht dem Export: Microflows mit `API_` und `INT_` sowie
+Integrationsdokumente sind Infrastruktur, die übrigen Microflows Anwendung.
+Die Regel ist eine Warnung und lässt das Lint nicht scheitern. Sie erfasst
+nicht, was natives Mendix üblicherweise tut: Anwendungs-Microflows, die Seiten
+öffnen oder Integrationen aufrufen, und externe Entitäten mit ihrem
+konsumierten Service.
+
 ## Ruby → Mendix
 
 Definitionen werden ausgewertet, native Units zuerst wiederhergestellt und
