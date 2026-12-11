@@ -82,6 +82,7 @@ require_relative 'mxrb/semantic/index'
 require_relative 'mxrb/semantic/renamer'
 require_relative 'mxrb/semantic/remover'
 require_relative 'mxrb/semantic/mover'
+require_relative 'mxrb/semantic/layers'
 require_relative 'mxrb/semantic/analyzer'
 require_relative 'mxrb/semantic/extractor'
 require_relative 'mxrb/semantic/inliner'
@@ -243,7 +244,7 @@ module Mxrb
   end
 
   def self.evaluate(path, &block)
-    open(path) { _1.evaluate(&block) }
+    Mxrb.open(path) { _1.evaluate(&block) }
   end
 
   def self.functional_definition(path)

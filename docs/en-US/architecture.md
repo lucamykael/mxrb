@@ -109,6 +109,21 @@ infrastructure┘
 The semantic graph validates missing targets, cycles, cross-module relations
 and forbidden architectural dependencies.
 
+`mxrb lint` warns, with the rule `forbidden_layer_dependency`, about three
+dependencies:
+
+- a page, snippet, layout or nanoflow that references an infrastructure
+  artifact;
+- an entity whose event calls an infrastructure microflow;
+- an infrastructure artifact that references the presentation.
+
+The layer of each artifact is the one used by the export: `API_` and `INT_`
+microflows and integration documents are infrastructure; the other microflows
+are application. The rule is a warning and does not fail the lint. It does not
+cover what native Mendix normally does: an application microflow that opens a
+page or calls an integration, and an external entity bound to its consumed
+service.
+
 ## Root file
 
 `project.rb` loads the application-level configuration, native baseline and
@@ -153,6 +168,39 @@ discardable opaque data.
 For a new project, MXRB creates the SQLite schema, root unit, module tree and
 v2 `.mxunit` files when required. Exact official validation still depends on
 the matching Mendix toolchain.
+
+Rebuilding an exported project without its native baseline
+(`.mxrb/native_units.json`) has these limits:
+
+- The administrator password is not exported to public Ruby; it stays in the
+  baseline. A rebuild without the baseline writes a placeholder that must be
+  replaced.
+- Identifiers of units and of security records (user roles, demo users,
+  password policy) are generated again. The structural comparison normalizes
+  UUIDs and does not report that change.
+- Folders, `ModuleSettings`, `ModuleGuidMapping` and `ProjectConversion` have
+  no DSL; they exist only in the baseline.
+- Integrations and widgets without a typed declaration are rebuilt from native
+  fragments stored in `.mxrb/native_fragments`, not from readable Ruby.
+- `--mode ruby` has no rebuild without a baseline: compilation always starts
+  from the runtime copy or from the Mendix sidecar.
+
+These are not the only limits. For a real project, a rebuild without the
+baseline is not equivalent to the original. Measured on 2026-12-11 with the
+public Sudoku project (11.12.1), removing `native_units.json` from a
+Mendix-mode export: with the baseline, 0 structural differences; without it,
+2,983 differences, concentrated in microflow and nanoflow bodies, domain
+metadata and Marketplace module metadata. The result passes `mxrb validate`,
+but MxBuild 11.12.1 rejects it with one consistency error (a duplicate variable
+name in a microflow).
+
+No gate measures a rebuild without the baseline; `script/validate_ruby_app`
+and `script/validate_matrix` rebuild with it. To edit an existing project, keep
+the baseline.
+
+A Mendix-mode export writes demo user passwords and the configuration database
+password into public Ruby, because they are part of the model. Treat
+`project.rb` and `app/settings` with the same care as the MPR.
 
 ## Naming conventions
 

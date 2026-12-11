@@ -48,8 +48,8 @@ module OracleDependencies
   end
 
   def download(url, path)
-    system('curl', '--fail', '--silent', '--show-error', '--location', '--proto', '=https', '--retry', '2',
-           '--max-time', '120', '--output', path, url, exception: true)
+    system('curl', '--fail', '--silent', '--show-error', '--location', '--proto', '=https', '--retry', '5',
+           '--retry-delay', '10', '--max-time', '120', '--output', path, url, exception: true)
   end
 
   def verify(path, entry)

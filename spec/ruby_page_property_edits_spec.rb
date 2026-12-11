@@ -19,7 +19,7 @@ RSpec.describe 'Exported Ruby page property edits' do # rubocop:disable Metrics/
     end
   end
 
-  def fixture(path) # rubocop:disable Metrics/MethodLength
+  def fixture(path, heading: :text) # rubocop:disable Metrics/MethodLength
     Mxrb.define(path) do
       mendix_version '11.12.1'
       self.module(:App) do
@@ -28,7 +28,7 @@ RSpec.describe 'Exported Ruby page property edits' do # rubocop:disable Metrics/
           data_view :Details, from: context(entity: 'App.Item') do
             body do
               text_box :Name, attribute: 'App.Item.Name', caption: 'Name'
-              text :Heading, caption: 'Details'
+              public_send(heading, :Heading, caption: 'Details')
               button :Save, caption: 'Save'
             end
           end
@@ -82,6 +82,32 @@ RSpec.describe 'Exported Ruby page property edits' do # rubocop:disable Metrics/
     end
   end
 
+  it 'replaces a widget with another type and matches a page declared with that type' do
+    Dir.mktmpdir do |root|
+      source = File.join(root, 'source', 'Shop.mpr')
+      fixture(source)
+      expected = File.join(root, 'expected', 'Shop.mpr')
+      fixture(expected, heading: :button)
+      app = File.join(root, 'ruby')
+      Mxrb::Exporter.new(source, app, mode: :ruby).export!
+      path = File.join(app, 'app/pages/app/home_page.rb')
+      code = File.read(path)
+      expect(code.scan('text "Heading", caption: "Details"').size).to eq(1)
+      File.write(path, code.sub('text "Heading", caption: "Details"',
+                                'button "Heading", caption: "Details", button_style: "default"'))
+      built = Mxrb::RubyApp.compile(app, File.join(root, 'built', 'Shop.mpr'))
+
+      # A declared button also stores the caption alias that edited widgets leave out.
+      expect(Mxrb.compare(expected, built).differences.map { _1.split(': ').first }).to eq(
+        ['modules.App.pages.Home.document.FormCall.Arguments.[1].Widgets.Details.Widgets.Heading.Caption']
+      )
+      again = File.join(root, 'again')
+      Mxrb::Exporter.new(built, again, mode: :ruby).export!
+      rebuilt = Mxrb::RubyApp.compile(again, File.join(root, 'rebuilt', 'Shop.mpr'))
+      expect(Mxrb.compare(built, rebuilt)).to be_identical
+    end
+  end
+
   it 'refuses presentation contract changes instead of silently discarding them' do
     Dir.mktmpdir do |root|
       source = File.join(root, 'source', 'Shop.mpr')
@@ -94,6 +120,23 @@ RSpec.describe 'Exported Ruby page property edits' do # rubocop:disable Metrics/
       File.write(path, code.sub('autofocus: "Off"', 'autofocus: "All"'))
       expect { Mxrb::RubyApp.compile(app, File.join(root, 'built', 'Shop.mpr')) }
         .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit, /invalid autofocus/)
+    end
+  end
+
+  it 'refuses a max_length the bound attribute cannot store' do
+    Dir.mktmpdir do |root|
+      source = File.join(root, 'source', 'Shop.mpr')
+      fixture(source)
+      change_native(source, 'Name', 'MaxLengthCode', 19)
+      app = File.join(root, 'ruby')
+      Mxrb::Exporter.new(source, app, mode: :ruby).export!
+      path = File.join(app, 'app/pages/app/home_page.rb')
+      File.write(path, File.read(path).sub('max_length: 19', 'max_length: 201'))
+      built = File.join(root, 'built', 'Shop.mpr')
+
+      expect { Mxrb::RubyApp.compile(app, built) }
+        .to raise_error(Mxrb::RubyApp::PageEdits::UnsupportedEdit,
+                        /Name max_length 201 exceeds the 200 characters of App\.Item\.Name/)
     end
   end
 

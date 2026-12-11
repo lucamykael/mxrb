@@ -603,8 +603,9 @@ In the CLI, `mxrb lint app.mpr` shows diagnostics and
 `mxrb report app.mpr` summarizes references and coupling between modules.
 Built-in lint rules also cover persistent entities without access rules,
 secured pages/flows without roles, undocumented public contracts, missing
-navigation targets and duplicate module-role mappings. Custom Ruby rules are
-appended to these checks.
+navigation targets, duplicate module-role mappings and forbidden dependencies
+between layers (`forbidden_layer_dependency`, a warning). Custom Ruby rules
+are appended to these checks.
 
 The semantic index is fingerprinted and can be inspected or maintained without
 guessing its state:

@@ -16,9 +16,9 @@ module Mxrb
       # Build from a BSON hash (embedded in DomainModel's "entities" array).
       def self.from_bson(doc, _domain_model_id, _mpr)
         e                    = new
-        e.id                 = IO::BsonCodec.extract_id(doc['$ID'] || doc["\$ID"])
+        e.id                 = IO::BsonCodec.extract_id(doc['$ID'])
         e.name               = doc['name'] || doc['Name']
-        e.qualified_name     = doc['$QualifiedName'] || doc["\$QualifiedName"]
+        e.qualified_name     = doc['$QualifiedName']
         e.documentation      = doc['documentation'] || doc['Documentation'] || ''
         e.native_type        = doc['$Type']
         e.source             = doc['source'] || doc['Source']

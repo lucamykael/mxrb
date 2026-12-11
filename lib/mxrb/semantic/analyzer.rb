@@ -213,7 +213,23 @@ module Mxrb
           public_contract_diagnostics(definition) +
           navigation_diagnostics(definition) +
           duplicate_role_diagnostics(definition) +
-          design_system_diagnostics(definition)
+          design_system_diagnostics(definition) +
+          layer_dependency_diagnostics
+      end
+
+      def layer_dependency_diagnostics
+        forbidden = @index.references.select { Layers.forbidden?(_1.source, _1.target) }
+        forbidden.uniq { [_1.source.id, _1.target.id] }.map do |reference|
+          source = reference.source
+          target = reference.target
+          layers = { from: Layers.classify(source), to: Layers.classify(target) }
+          Diagnostic.new(
+            :forbidden_layer_dependency, :warning,
+            "#{layers[:from]} #{source.kind} #{source.qualified_name} depends on " \
+            "#{layers[:to]} #{target.kind} #{target.qualified_name}",
+            [source, target].freeze, layers.freeze
+          )
+        end
       end
 
       def native_security_definition(security)

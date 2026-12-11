@@ -11,7 +11,7 @@ module Mxrb
 
       def emit(widget_types)
         header = "# frozen_string_literal: true\n\n"
-        header + Array(widget_types).sort_by(&:id).map { widget_lines(_1).join("\n") }.join("\n\n") + "\n"
+        "#{header}#{Array(widget_types).sort_by(&:id).map { widget_lines(_1).join("\n") }.join("\n\n")}\n"
       end
 
       private
