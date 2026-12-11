@@ -4,6 +4,7 @@ require_relative 'page_edit_properties'
 require_relative 'page_edit_texts'
 require_relative 'page_edit_contracts'
 require_relative 'page_edit_bindings'
+require_relative 'page_edit_consistency'
 require_relative 'page_widget_renames'
 require_relative 'page_edit_translations'
 require_relative 'presentation_references'
@@ -105,6 +106,7 @@ module Mxrb
         before = Marshal.load(Marshal.dump(raw))
         Document.new(name, raw, language: @manifest.data.dig('languages', 'default'),
                                 version: @project.mendix_version, layouts: layout_documents).apply(changes)
+        PageEditConsistency.enforce!(name, before, raw, PageEditConsistency.string_lengths(@project))
         @project.mpr.update_unit(document.id, raw)
         removed = PresentationReferences.removed(before, raw)
         @removed_contracts << [name, document.id, removed] unless removed.empty?
