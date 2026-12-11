@@ -2096,7 +2096,7 @@ module Mxrb
                             native_module_doc(native_units,
                                               mod.fetch(:name))
                           end
-        module_doc = module_doc(mod.fetch(:name), index, previous: existing_module)
+        module_doc = module_doc(mod.fetch(:name), index, previous: existing_module).merge(mod.fetch(:metadata, {}))
         module_id = raw_module&.fetch('UnitID') || mpr.insert_unit(
           container_uuid: root_id,
           containment_name: 'Modules',

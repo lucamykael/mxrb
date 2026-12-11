@@ -122,6 +122,24 @@ diretórios locais ou repositórios Git. A instalação usa staging, rejeita
 caminhos inseguros e grava `.mxrb/modules.lock.json` com versão, origem, ref e
 SHA-256 dos arquivos instalados.
 
+## Metadados do módulo
+
+Um módulo declara o que o Studio Pro sabe sobre o próprio módulo:
+
+```ruby
+self.module :Atlas_Core do
+  sort_index 38.0
+  theme_module
+  marketplace package_id: "117187", version: "4.1.3"
+end
+```
+
+`sort_index` é a posição dele no app e a ordem em que os módulos de tema são
+aplicados. `theme_module` marca um módulo cujo estilo vale para o app inteiro.
+`marketplace` registra o pacote de onde o módulo foi instalado; aceita também
+`guid:` e `version_guid:`. A exportação escreve essas linhas, então elas
+sobrevivem a uma reconstrução sem o baseline nativo.
+
 ## Baseline nativo e estruturas profundas
 
 `mxrb export` grava `.mxrb/native_units.json` como baseline sem perdas e
