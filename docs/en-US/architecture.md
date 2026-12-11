@@ -109,6 +109,21 @@ infrastructure┘
 The semantic graph validates missing targets, cycles, cross-module relations
 and forbidden architectural dependencies.
 
+`mxrb lint` warns, with the rule `forbidden_layer_dependency`, about three
+dependencies:
+
+- a page, snippet, layout or nanoflow that references an infrastructure
+  artifact;
+- an entity whose event calls an infrastructure microflow;
+- an infrastructure artifact that references the presentation.
+
+The layer of each artifact is the one used by the export: `API_` and `INT_`
+microflows and integration documents are infrastructure; the other microflows
+are application. The rule is a warning and does not fail the lint. It does not
+cover what native Mendix normally does: an application microflow that opens a
+page or calls an integration, and an external entity bound to its consumed
+service.
+
 ## Root file
 
 `project.rb` loads the application-level configuration, native baseline and
