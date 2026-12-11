@@ -222,6 +222,17 @@ module Mxrb
         _acts[-1] = activity.merge(on_error: :continue)
       end
 
+      # Studio Pro's "Disable" on the preceding activity: it stays in the flow
+      # and is skipped when the flow runs.
+      def disabled
+        activity = _acts.last
+        if activity.nil? || STEPS_WITHOUT_ERROR_HANDLING.include?(activity[:type].to_sym)
+          raise ArgumentError, 'disabled requires a preceding activity'
+        end
+
+        _acts[-1] = activity.merge(disabled: true)
+      end
+
       def annotation_flow(from:, to:, origin_index: 1, destination_index: 0,
                           origin_vector: '0;0', destination_vector: '0;-30')
         origin = from.to_s
@@ -236,11 +247,14 @@ module Mxrb
         }
       end
 
-      def aggregate(list, function:, as:, attribute: nil)
+      # `expression:` is computed for each object instead of reading `attribute:`.
+      # A reduce also takes its `initial:` value and the type it `returns:`.
+      def aggregate(list, function:, as:, attribute: nil, expression: nil, initial: nil, returns: nil)
         _acts << {
           type: :aggregate, variable: list.to_s, function: function.to_s,
           output: as.to_s, attribute: attribute.to_s
-        }
+        }.merge({ expression: expression&.to_s, initial: initial&.to_s,
+                  returns: returns.is_a?(Hash) ? returns.except('$ID') : returns&.to_s }.compact)
       end
 
       def rollback(variable, refresh: false)
@@ -257,14 +271,20 @@ module Mxrb
 
       # `sort:` lists [attribute, direction] pairs for the Sort operation; find and
       # filter compare the `attribute:` or `association:` of each object with `expression:`.
-      def list_operation(operation, list, as:, with: nil, expression: nil, sort: nil, attribute: nil, association: nil)
+      # The list_range operation takes the part of the list given by `limit:` and `offset:`.
+      def list_operation(operation, list, as:, with: nil, expression: nil, sort: nil, attribute: nil, association: nil,
+                         **range)
         raise ArgumentError, 'sort: applies only to the sort list operation' if sort && operation.to_s != 'sort'
+        unless range.empty? || (operation.to_s == 'list_range' && (range.keys - %i[limit offset]).empty?)
+          raise ArgumentError, 'limit: and offset: apply only to the list_range list operation'
+        end
 
+        members = { attribute: attribute&.to_s, association: association&.to_s }.compact
         _acts << {
           type: :list_operation, operation: operation.to_s,
           variable: list.to_s, second: with&.to_s,
           expression: expression&.to_s, output: as.to_s, sortings: sort && Array(sort)
-        }.merge({ attribute: attribute&.to_s, association: association&.to_s }.compact)
+        }.merge(members, range.transform_values(&:to_s))
       end
 
       def change_list(list, action:, value:)

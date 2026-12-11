@@ -40,6 +40,24 @@ ordered argument mappings; inheritance decisions retain their types/default arm.
 `continue_on_error` after an activity is Studio Pro's "Continue" error handling:
 an error of that activity is ignored and the flow goes on with the next step.
 
+`disabled` after an activity is Studio Pro's "Disable": the activity stays in the
+flow and is skipped when the flow runs, in Mendix and in the Ruby runtime.
+
+A path may also come back to an activity it already passed, as a retry from an
+error path does. The export writes that loop with the same `as_node` and
+`continue_at` pair described below.
+
+A `list_range` list operation takes `limit:` and `offset:` expressions. An
+aggregate takes `expression:` to compute a value per object instead of reading
+`attribute:`; a `reduce` also takes `initial:` and the type it `returns:`:
+
+```ruby
+list_operation :list_range, :Orders, limit: "10", offset: "$Skip", as: :Page
+aggregate :Orders, function: :all, as: :AllPaid, expression: "$currentObject/Paid"
+aggregate :Orders, function: :reduce, as: :Numbers, initial: "''", returns: :string,
+                   expression: "$currentResult + $currentObject/Number"
+```
+
 When two paths that are not the branches of one decision reach the same activity,
 for example an error path and a branch, the activity is written once. The path that
 declares it labels it with `as_node`, and every other path ends with `continue_at`:
