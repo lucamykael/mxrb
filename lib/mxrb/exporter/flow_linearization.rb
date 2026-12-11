@@ -501,6 +501,11 @@ module Mxrb
         value
       end
 
+      # Activities with an error: option already say it in their own line.
+      def continues_on_error?(activity, line)
+        activity.dig('Action', 'ErrorHandlingType') == 'Continue' && !line.include?('error: :continue')
+      end
+
       # "Custom with rollback" keeps its rollback through the round trip.
       def rescue_header(activity)
         activity.dig('Action', 'ErrorHandlingType') == 'Custom' ? 'rescue_all(rollback: true) do' : 'rescue_all do'
@@ -522,6 +527,7 @@ module Mxrb
           when 'Microflows$ActionActivity'
             line = action_dsl_line(obj, indent)
             lines << line if line
+            lines << "#{' ' * indent}continue_on_error" if line && continues_on_error?(obj, line)
             append_flow_node_reference(lines, obj, indent, endpoint_refs, emitted_refs) if line
             next_id  = (fwd[cursor] || []).first&.dig(:to)
             error_to = err[cursor]

@@ -37,6 +37,9 @@ use `if_true:`/`if_false:` and `cases:` to avoid structure hashes in public sour
 Loop control restrictions remain in effect across methods. Rule decisions retain
 ordered argument mappings; inheritance decisions retain their types/default arm.
 
+`continue_on_error` after an activity is Studio Pro's "Continue" error handling:
+an error of that activity is ignored and the flow goes on with the next step.
+
 When two paths that are not the branches of one decision reach the same activity,
 for example an error path and a branch, the activity is written once. The path that
 declares it labels it with `as_node`, and every other path ends with `continue_at`:

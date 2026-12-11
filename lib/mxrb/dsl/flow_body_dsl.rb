@@ -161,6 +161,11 @@ module Mxrb
         }
       end
 
+      STEPS_WITHOUT_ERROR_HANDLING = %i[
+        annotation annotation_flow decision inheritance_decision loop_over while_loop rescue_all
+        return_event error_event continue_event break_event continue_at
+      ].freeze
+
       def as_node(reference)
         activity = _acts.last
         if activity.nil? || activity[:type] == :annotation_flow
@@ -171,6 +176,17 @@ module Mxrb
         raise ArgumentError, 'flow node reference cannot be empty' if value.empty?
 
         _acts[-1] = activity.merge(node_ref: value)
+      end
+
+      # Studio Pro's "Continue" error handling: an error of the preceding activity
+      # is ignored and the flow goes on with the next step.
+      def continue_on_error
+        activity = _acts.last
+        if activity.nil? || STEPS_WITHOUT_ERROR_HANDLING.include?(activity[:type].to_sym)
+          raise ArgumentError, 'continue_on_error requires a preceding activity'
+        end
+
+        _acts[-1] = activity.merge(on_error: :continue)
       end
 
       def annotation_flow(from:, to:, origin_index: 1, destination_index: 0,
