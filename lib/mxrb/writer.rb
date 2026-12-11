@@ -4605,10 +4605,8 @@ module Mxrb
         'Name' => entity.fetch(:name), 'Documentation' => entity.fetch(:documentation, ''),
         'GUID' => previous&.dig('GUID') || SecureRandom.uuid,
         'Location' => previous&.dig('Location') || "#{(index % 4) * 220};#{(index / 4) * 160}",
-        'Image' => previous&.fetch('Image', '') || '',
-        'IsRemote' => previous&.fetch('IsRemote', false) || false,
-        'RemoteSource' => previous&.fetch('RemoteSource', '') || ''
-      )
+        'Image' => previous&.fetch('Image', '') || ''
+      ).merge(remote_entity_fields(previous))
       apply_oql_view!(
         doc, entity.fetch(:oql_view, nil), previous,
         module_name:, entity_name: entity.fetch(:name)
@@ -4624,7 +4622,7 @@ module Mxrb
         doc[indexes_key] = entity_index_docs(entity.fetch(:indexes), previous&.dig(indexes_key), attribute_ids)
       end
       if entity[:lifecycle].nil?
-        doc[events_key] ||= IO::BsonCodec.build_array([])
+        doc[events_key] ||= IO::BsonCodec.build_array([]) if stores_entity_field?(previous, events_key)
       else
         stored = array_items(previous&.dig(events_key)).group_by { lifecycle_signature(_1) }
         doc[events_key] = IO::BsonCodec.build_array(
@@ -4641,6 +4639,19 @@ module Mxrb
         doc[generalization_key] ||= no_generalization(entity.fetch(:persistable, true))
       end
       doc
+    end
+
+    # Outside the schemas the writer follows, a stored entity keeps its own
+    # shape: a project can mix entities written with the legacy remote and
+    # event-handler fields and entities without them.
+    def stores_entity_field?(previous, key)
+      previous.nil? || previous.key?(key) || !StoredFields.applies_to?(@definition.fetch(:version))
+    end
+
+    def remote_entity_fields(previous)
+      { 'IsRemote' => false, 'RemoteSource' => '' }.each_with_object({}) do |(key, default), fields|
+        fields[key] = previous&.dig(key) || default if stores_entity_field?(previous, key)
+      end
     end
 
     def apply_oql_view!(doc, view, previous, module_name:, entity_name:)
