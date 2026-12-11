@@ -236,8 +236,9 @@ relatado como não reconhecido, nunca inferido.
 Este registro de protocolos é um terceiro catálogo, distinto dos módulos Ruby
 reutilizáveis de `mxrb module` e dos pacotes oficiais de `mxrb marketplace`.
 
-Os ids públicos verificados atualmente cobrem MQTT, OPC-UA, Kafka, AMQP e
-WebSocket. Consultas autenticadas à Content API e ao catálogo oficial ainda não
+Os ids públicos verificados atualmente cobrem MQTT, OPC-UA, Kafka e
+WebSocket. AMQP não tem entrada no registro: nenhum pacote AMQP foi
+certificado. Consultas autenticadas à Content API e ao catálogo oficial ainda não
 retornam componente Modbus; por isso ele continua sem cadastro até que um
 componente oficial ou uma fixture MPR real comprove sua identidade. O id
 público serve para planejamento; o reconhecimento dentro de um MPR ainda exige

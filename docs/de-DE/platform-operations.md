@@ -218,8 +218,9 @@ Diese Protokoll-Registry ist ein dritter Katalog, getrennt von den
 wiederverwendbaren Ruby-Modulen aus `mxrb module` und den offiziellen Paketen
 aus `mxrb marketplace`.
 
-Verifizierte öffentliche Komponenten-IDs decken derzeit MQTT, OPC-UA, Kafka,
-AMQP und WebSocket ab. Authentifizierte Abfragen der Content API und des
+Verifizierte öffentliche Komponenten-IDs decken derzeit MQTT, OPC-UA, Kafka
+und WebSocket ab. AMQP hat keinen Registry-Eintrag: Es wurde kein AMQP-Paket
+zertifiziert. Authentifizierte Abfragen der Content API und des
 offiziellen Katalogs liefern weiterhin keine Modbus-Komponente; Modbus bleibt
 daher unregistriert, bis eine offizielle Komponente oder ein echtes MPR-Fixture
 die Identität belegt. Öffentliche IDs dienen der Planung; die Erkennung im MPR
