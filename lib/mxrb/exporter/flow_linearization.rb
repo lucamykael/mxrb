@@ -526,7 +526,13 @@ module Mxrb
       def linearize_flow(cursor, fwd, err, by_id, graph_flows, seen, lines, indent, stop_at,
                          endpoint_refs = {}, emitted_refs = {})
         while cursor && cursor != stop_at
-          break if seen[cursor]
+          if seen[cursor]
+            # A path that comes back to a merge it already passed is a loop, such
+            # as a retry from an error path: it continues at what follows the merge.
+            back = join_arrival(cursor) if by_id.dig(cursor, '$Type') == 'Microflows$ExclusiveMerge'
+            lines << "#{' ' * indent}continue_at #{ruby(back)}" if back
+            break
+          end
 
           seen[cursor] = true
           obj = by_id[cursor]
@@ -540,6 +546,7 @@ module Mxrb
             line = action_dsl_line(obj, indent)
             lines << line if line
             lines << "#{' ' * indent}continue_on_error" if line && continues_on_error?(obj, line)
+            lines << "#{' ' * indent}disabled" if line && obj['Disabled'] == true
             append_flow_node_reference(lines, obj, indent, endpoint_refs, emitted_refs) if line
             next_id  = (fwd[cursor] || []).first&.dig(:to)
             error_to = err[cursor]

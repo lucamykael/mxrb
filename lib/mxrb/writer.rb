@@ -7618,6 +7618,7 @@ module Mxrb
         'AutoGenerateCaption' => true, 'BackgroundColor' => 'Default',
         'Caption' => 'Activity', 'Action' => action
       )
+      doc['Disabled'] = true if activity[:disabled] == true
       action['ErrorHandlingType'] = 'Continue' if activity[:on_error]&.to_sym == :continue
       action['ErrorHandlingType'] = custom_error_handling_type if error_type == 'Custom'
       action['ErrorHandlingType'] = 'Custom' if error_type == 'CustomWithRollback'
@@ -7794,12 +7795,16 @@ module Mxrb
       when :call_app_service
         app_service_call_doc(activity)
       when :aggregate
-        { '$ID' => SecureRandom.uuid, '$Type' => 'Microflows$AggregateAction',
-          'AggregateFunction' => mendix_enum(activity[:function]),
-          'AggregateVariableName' => activity[:variable],
-          'Attribute' => activity[:attribute].to_s,
-          'ErrorHandlingType' => 'Rollback',
-          'VariableName' => activity[:output] }
+        doc = { '$ID' => SecureRandom.uuid, '$Type' => 'Microflows$AggregateAction',
+                'AggregateFunction' => mendix_enum(activity[:function]),
+                'AggregateVariableName' => activity[:variable],
+                'Attribute' => activity[:attribute].to_s,
+                'ErrorHandlingType' => 'Rollback',
+                'VariableName' => activity[:output] }
+        doc.merge!('Expression' => activity[:expression], 'UseExpression' => true) if activity[:expression]
+        doc['ReduceInitialValueExpression'] = activity[:initial] if activity[:initial]
+        doc['ReduceReturnDataType'] = variable_type_doc(activity[:returns]) if activity[:returns]
+        doc
       when :rollback
         { '$ID' => SecureRandom.uuid, '$Type' => 'Microflows$RollbackAction',
           'ErrorHandlingType' => 'Rollback',
@@ -7824,6 +7829,12 @@ module Mxrb
           operation.merge!('Association' => activity[:association].to_s, 'Attribute' => activity[:attribute].to_s)
         end
         operation['Expression'] = activity[:expression] if activity[:expression]
+        if activity[:operation].to_s == 'list_range'
+          operation['CustomRange'] = {
+            '$ID' => SecureRandom.uuid, '$Type' => 'Microflows$CustomRange',
+            'LimitExpression' => activity[:limit].to_s, 'OffsetExpression' => activity[:offset].to_s
+          }
+        end
         if activity[:sortings]
           operation['Sortings'] = {
             '$ID' => SecureRandom.uuid, '$Type' => 'Microflows$SortingsList',

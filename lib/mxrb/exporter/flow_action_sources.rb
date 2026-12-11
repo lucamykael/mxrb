@@ -151,6 +151,12 @@ module Mxrb
             "as: :#{action['VariableName']}"
           ]
           args << "attribute: #{ruby(action['Attribute'])}" unless action['Attribute'].to_s.empty?
+          args << "expression: #{ruby(action['Expression'].to_s)}" if action['UseExpression'] == true
+          initial = action['ReduceInitialValueExpression'].to_s
+          args << "initial: #{ruby(initial)}" unless initial.empty?
+          reduced = action['ReduceReturnDataType'] if action['AggregateFunction'] == 'Reduce'
+          returns = created_variable_type(reduced || {})
+          args << "returns: #{returns}" if returns
           "#{pad}aggregate #{args.join(', ')}"
         when 'Microflows$RollbackAction'
           refresh = action['RefreshInClient'] == true ? ', refresh: true' : ''
@@ -170,6 +176,10 @@ module Mxrb
             args << "#{member.downcase}: #{ruby(operation[member])}" unless operation[member].to_s.empty?
           end
           args << "expression: #{ruby(expression)}" unless expression.nil?
+          { 'limit' => 'LimitExpression', 'offset' => 'OffsetExpression' }.each do |option, field|
+            bound = operation.dig('CustomRange', field).to_s
+            args << "#{option}: #{ruby(bound)}" unless bound.empty?
+          end
           sortings = bson_items(operation.dig('Sortings', 'Sortings'))
           unless sortings.empty?
             rendered = sortings.map do |sorting|
