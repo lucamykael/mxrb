@@ -68,6 +68,31 @@ MXRB indexiert alle Units, exportiert typisierte Artefakte und schreibt nicht
 typisierte Units nach `.mxrb/native_units.json`. Fingerprints erlauben die
 exakte Wiederverwendung unveränderter Flow- und Seitenstrukturen.
 
+## Rekonstruktion ohne Baseline
+
+Ein Rebuild ohne native Baseline (`.mxrb/native_units.json`) hat diese Grenzen:
+
+- Das Administratorpasswort wird nicht in das öffentliche Ruby exportiert; es
+  bleibt in der Baseline. Ein Rebuild ohne Baseline schreibt einen Platzhalter,
+  der ersetzt werden muss.
+- Kennungen von Units und Sicherheitseinträgen (Benutzerrollen, Demo-Benutzer,
+  Passwortrichtlinie) werden neu erzeugt. Der Strukturvergleich normalisiert
+  UUIDs und meldet diese Änderung nicht.
+- Ordner, `ModuleSettings`, `ModuleGuidMapping` und `ProjectConversion` haben
+  keine DSL; sie existieren nur in der Baseline.
+- Integrationen und Widgets ohne typisierte Deklaration entstehen aus nativen
+  Fragmenten in `.mxrb/native_fragments`, nicht aus lesbarem Ruby.
+- `--mode ruby` kennt keinen Rebuild ohne Baseline: Die Kompilierung beginnt
+  immer mit der Runtime-Kopie oder dem Mendix-Sidecar.
+
+Kein Gate misst heute den Rebuild ohne Baseline; `script/validate_ruby_app`
+und `script/validate_matrix` rekonstruieren mit ihr.
+
+Ein Export im Mendix-Modus schreibt die Passwörter der Demo-Benutzer und das
+Datenbankpasswort der Konfigurationen in das öffentliche Ruby, weil sie Teil
+des Modells sind. `project.rb` und `app/settings` verdienen dieselbe Sorgfalt
+wie das MPR.
+
 ## Namenskonventionen und Wahrheit
 
 Mendix-Namen bleiben exakt; Ruby-Dateien verwenden `snake_case`. Ruby ist für
