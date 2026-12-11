@@ -2128,25 +2128,40 @@ module Mxrb
       return if folders.empty?
 
       documents = collect_documents(mpr, module_id).group_by { mpr.parse_contents(_1)['Name'].to_s }
+      declared = Hash.new { |paths, member| paths[member] = [] }
       folders.each do |path, members|
         folder_id = ensure_folder_path(mpr, module_id, path)
-        members.each do |name, kind|
-          raw = folder_member(mpr, documents.fetch(name, []), path, name, kind)
-          next if raw['ContainerID'] == folder_id
-
-          mpr.relocate_unit(raw.fetch('UnitID'), container_uuid: folder_id, containment_name: 'Documents')
-        end
+        members.each { declared[_1] << [path, folder_id] }
+      end
+      declared.each do |(name, kind), targets|
+        place_folder_members(mpr, folder_members(mpr, documents.fetch(name, []), targets.first.first, name, kind),
+                             targets.map(&:last))
       end
     end
 
-    def folder_member(mpr, candidates, path, name, kind)
-      candidates = candidates.select { document_kind(mpr.parse_contents(_1)) == kind } if kind
-      label = [kind, name].compact.join(' ')
-      raise ValidationError, "folder #{path} names a document the module does not have: #{label}" if candidates.empty?
-      return candidates.first if candidates.one?
+    # Studio Pro lets a module hold same-named documents, so a name can stand for
+    # several. Those already in a declared folder stay; each of the others goes to
+    # the first declared folder still without one, or to the last.
+    def place_folder_members(mpr, units, folder_ids)
+      taken = units.map { _1['ContainerID'] } & folder_ids
+      units.reject { folder_ids.include?(_1['ContainerID']) }.each do |raw|
+        target = (folder_ids - taken).first || folder_ids.last
+        taken << target
+        mpr.relocate_unit(raw.fetch('UnitID'), container_uuid: target, containment_name: 'Documents')
+      end
+    end
 
-      kinds = candidates.map { document_kind(mpr.parse_contents(_1)) }.join(', ')
-      raise ValidationError, "folder #{path}: #{name} names more than one document; say which (#{kinds})"
+    def folder_members(mpr, candidates, path, name, kind)
+      kinds = candidates.map { document_kind(mpr.parse_contents(_1)) }
+      candidates = candidates.select.with_index { |_raw, index| kinds[index] == kind } if kind
+      if candidates.empty?
+        label = [kind, name].compact.join(' ')
+        raise ValidationError, "folder #{path.join('/')} names a document the module does not have: #{label}"
+      end
+      return candidates if kind || kinds.uniq.one?
+
+      raise ValidationError,
+            "folder #{path.join('/')}: #{name} names more than one document; say which (#{kinds.join(', ')})"
     end
 
     # "Pages$Page" is a page, "JavaActions$JavaAction" a java_action.
@@ -2155,7 +2170,7 @@ module Mxrb
     end
 
     def ensure_folder_path(mpr, module_id, path)
-      path.split('/').reduce(module_id) do |parent, name|
+      path.reduce(module_id) do |parent, name|
         existing = mpr.children_of(parent).find do |raw|
           raw['ContainmentName'] == 'Folders' && mpr.parse_contents(raw)['Name'] == name
         end

@@ -81,8 +81,9 @@ module Mxrb
         mpr.children_of(parent).select { _1['ContainmentName'] == 'Folders' }.flat_map do |raw|
           path = [*prefix, mpr.parse_contents(raw)['Name'].to_s]
           members = mpr.children_of(raw.fetch('UnitID')).select { _1['ContainmentName'] == 'Documents' }
-          lines = members.map { "folder #{ruby(path.join('/'))}, #{folder_member(mpr.parse_contents(_1), shared)}" }
-          lines = ["folder #{ruby(path.join('/'))}"] if lines.empty?
+          declared = ruby(path.any? { _1.include?('/') } ? path : path.join('/'))
+          lines = members.map { "folder #{declared}, #{folder_member(mpr.parse_contents(_1), shared)}" }
+          lines = ["folder #{declared}"] if lines.empty?
           [*lines, *folder_lines(mod, raw.fetch('UnitID'), path, shared)]
         end
       end
