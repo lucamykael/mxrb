@@ -65,8 +65,8 @@ review. Writing-style guidance for exported projects lives in
     wrote them;
   - no Portuguese prose in the English writing guide.
 - Documentation states limits as plainly as capabilities. Unsupported cases
-  (for example non-BSON `.mxunit` payloads, or exact Mendix 5 execution
-  requiring Windows/Studio Pro) are documented as limitations, not omitted.
+  (for example non-BSON `.mxunit` payloads, or exact Mendix 5 packaging
+  requiring a Windows runner) are documented as limitations, not omitted.
 - Relative links are preferred between pages so locale trees stay
   self-contained.
 

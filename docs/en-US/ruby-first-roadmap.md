@@ -321,9 +321,12 @@ Use `mxrb cache status`, `warm` and `clear` for metrics and maintenance; writes
 use an upsert before stale-entry cleanup so readers never observe an empty
 replacement window.
 
-Exact native Mendix 5 validation remains dependent on Windows/Studio Pro. It
-is documented as a remote legacy limitation and is not a current delivery
-gate.
+Exact native Mendix 5 validation runs in CI: the official MxBuild 5.21.4
+packages the stored and the rebuilt public fixture on a Windows runner, weekly
+and on pull requests that touch the export and write paths. It requires
+Windows, because MxBuild 5.21.4 does not run on Linux, and it is not a
+required merge check. The proof covers compilation and packaging; there is no
+Runtime acceptance for Mendix 5.
 
 Navigation profiles now read and write native Mendix navigation documents,
 including role homes and recursive menus. Theme and source assets round-trip
