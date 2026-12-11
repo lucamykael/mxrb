@@ -9,10 +9,39 @@ A continuação de editabilidade foi integrada no
 editabilidade](ruby-editability.pt-BR.md) registra os contratos EDIT-001 a EDIT-009,
 as correções e as provas de negócio, Marketplace e recursos compartilhados.
 A [evidência local](../evidence/ruby-editability-local-2026-11-28.json) complementa
-o lote anterior. As demandas dos dois lotes estão concluídas e não há demanda
-aberta neste backlog. As recomendações contextuais da CLI (`--recommend`,
+o lote anterior. As demandas dos dois lotes estão concluídas. As recomendações contextuais da CLI (`--recommend`,
 [PR #272](https://github.com/lucamykael/mxrb/pull/272)) entraram na `main`
 depois da 0.1.7.
+
+## Continuação após a 0.1.7
+
+Entregue na `main` em 11 de dezembro de 2026, ainda sem versão publicada:
+
+| Entrega | PR | Resultado verificado |
+|---|---|---|
+| Formato de entidade preservado em projeto com formatos mistos | [#278](https://github.com/lucamykael/mxrb/pull/278) | Round trip sem diferenças nos modos Mendix e Ruby. |
+| Conector AMQP no registro de protocolos | [#279](https://github.com/lucamykael/mxrb/pull/279) | Módulo RabbitMQ oficial registrado e instalado em projeto descartável. |
+| Consistência de `max_length` e rótulos em inputs editados | [#281](https://github.com/lucamykael/mxrb/pull/281) | Edição inválida recusada antes de gravar a página. |
+| Regra de camadas em `mxrb lint` | [#282](https://github.com/lucamykael/mxrb/pull/282) | Aviso `forbidden_layer_dependency`; zero ocorrências nas fixtures públicas. |
+| Troca de tipo de widget em página exportada | [#283](https://github.com/lucamykael/mxrb/pull/283) | MxBuild 11.12.1 e `mx check` sem erros no projeto editado. |
+| Doze cops fora do `.rubocop_todo.yml` | [#284](https://github.com/lucamykael/mxrb/pull/284) | RuboCop 1.93.0 fixado e sem ofensas. |
+| Recusa explícita do Mendix 5 na compilação nativa | [#285](https://github.com/lucamykael/mxrb/pull/285) | Specs do compilador e do bootstrap. |
+| Limites da reconstrução sem baseline nativo | [#280](https://github.com/lucamykael/mxrb/pull/280), [#286](https://github.com/lucamykael/mxrb/pull/286) | Sudoku 11.12.1: zero diferenças com baseline; 2.983 sem `native_units.json`, com falha no MxBuild. |
+| Cache das dependências do oráculo legado no CI | [#287](https://github.com/lucamykael/mxrb/pull/287) | Downloads repetidos do Maven Central evitados entre execuções. |
+
+Limites que permanecem abertos:
+
+- Modbus não tem componente oficial no Marketplace; o registro não o lista.
+- Seeds do compilador para Mendix 5.x e 8.x dependem de um `model.mdp` gerado
+  pelo MxBuild da família. Não há toolchain 8.x configurada e o 5.21.4 roda
+  apenas no Windows.
+- A reconstrução sem baseline nativo não é equivalente; mantenha o baseline.
+- O export em modo Mendix ainda grava senhas de usuários demo e de banco no
+  Ruby exportado.
+- Cops de métricas, `Style/Documentation` e os que alteram a DSL pública
+  continuam no `.rubocop_todo.yml`.
+- O catálogo de budget do CI não cobre todos os modelos de CPU dos runners;
+  um runner fora do catálogo falha o gate e exige nova execução.
 
 ## Demandas
 
