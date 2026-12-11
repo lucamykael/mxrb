@@ -28,8 +28,9 @@ projetos Mendix (`.mpr`) sem MDL ou `mxcli`.
   conflitos e escritas coordenadas no MPR ([protocolo](docs/pt-BR/studio-backend.md)).
 
 A matriz preserva estruturalmente projetos Mendix 5.21–11.12. A validação
-nativa exata do Mendix 5 ainda depende de Windows/Studio Pro e é uma limitação
-explícita do MXRB; ela não faz parte do gate automatizado direto.
+nativa exata do Mendix 5 roda no CI com o MxBuild 5.21.4 oficial em um runner
+Windows; ela cobre compilação e empacotamento, não é um check obrigatório para
+merge e não inclui aceitação de Runtime.
 
 ## Requisitos
 
