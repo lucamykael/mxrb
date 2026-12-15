@@ -39,6 +39,22 @@ Die Struktur unterstützt Ruby zu einem neuen Mendix-Projekt, Ruby auf einem
 exportierten Baseline, Mendix zu bearbeitbarem Ruby und den strukturell
 gleichwertigen Mendix → Ruby → Mendix Round-trip.
 
+### Entfernen und umbenennen
+
+Um ein Dokument, eine Entität, eine Assoziation oder ein ganzes Modul aus dem
+Modell zu entfernen, löscht man sein Ruby: die Datei und die `evaluate`-Zeile, die
+sie lädt. Die Generierung entfernt nur, was der Export aufgelistet hat, und bricht
+ab, solange etwas Verbleibendes das Element noch verwendet; die Meldung nennt die
+Verwender. Die zugehörige `folder`-Zeile darf bleiben oder entfallen.
+
+Ein geänderter Name in einer Deklaration entfernt das alte Element und legt ein
+neues an; die Generierung bricht daher ebenso ab, solange der alte Name verwendet
+wird. Um ein Element mit allen Verweisen umzubenennen, dient
+`mxrb rename App.mpr ALT NEU --apply` mit anschließendem neuem Export.
+
+Ein Export aus der Zeit vor dieser Liste (`documents` in
+`.mxrb/semantic_metadata.json`) behält Elemente, die sein Ruby nicht nennt.
+
 ## Ruby-Modus
 
 Der Ruby-Modus kann auch ohne vorhandenes Mendix-Projekt beginnen:

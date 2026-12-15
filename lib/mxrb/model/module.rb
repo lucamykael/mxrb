@@ -96,6 +96,13 @@ module Mxrb
       def entities = domain_model&.entities || []
       def associations = domain_model&.associations || []
 
+      # The names of the documents of the given types, by type.
+      def document_names(types)
+        document_units.select { types.include?(_1[:type]) }.group_by { _1[:type] }.transform_values do |units|
+          units.map { @mpr.parse_contents(_1[:raw])['Name'].to_s }
+        end
+      end
+
       def pages
         @pages ||= document_units
                    .select { |u| %w[Pages$Page Forms$Page].include?(u[:type]) }

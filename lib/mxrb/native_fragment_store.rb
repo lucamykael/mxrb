@@ -168,10 +168,10 @@ module Mxrb
     end
 
     def evaluate(path)
-      return instance_eval(File.read(path), path, 1) unless @native_fragment_store
+      return instance_eval(Dsl::SourceFile.read(path), path, 1) unless @native_fragment_store
 
       NativeFragmentStore.with(@native_fragment_store) do
-        instance_eval(File.read(path), path, 1)
+        instance_eval(Dsl::SourceFile.read(path), path, 1)
       end
     end
 

@@ -303,6 +303,15 @@ RSpec.describe Mxrb::Studio::Sync do
     expect(Mxrb.open(model) { |project| project.microflows.map(&:name) }).to include('Recalculate')
   end
 
+  it 'agrees when Ruby and Mendix removed the same document' do
+    sync.link!
+    write_model { _1.delete_unit(unit_id_of('Microflows$Microflow', 'Recalculate')) }
+    File.write(ruby_file('modules/Shop/application/application.rb'), "\n")
+    FileUtils.rm_f(flow_file)
+    expect(sync.run).to include(conflicts: [])
+    expect(Mxrb.open(model) { |project| project.microflows.map(&:name) }).not_to include('Recalculate')
+  end
+
   it 'reports a conflict when Ruby changes a document that Mendix removed, and restores it for Ruby' do
     sync.link!
     id = unit_id_of('Microflows$Microflow', 'Recalculate')

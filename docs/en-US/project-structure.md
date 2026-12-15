@@ -56,6 +56,21 @@ The same tree supports all four normal workflows:
 - Mendix project to editable Ruby;
 - Mendix export to Ruby and back to a structurally equivalent Mendix project.
 
+### Removing and renaming
+
+To remove a document, entity, association or whole module from the model, delete
+its Ruby: the file and the `evaluate` line that loads it. The generation removes
+only what the export listed, and it stops when something that stays still uses
+the removed item, naming the users. Its `folder` line may stay or go.
+
+Changing the name in a declaration removes the old item and creates a new one, so
+it stops the same way while the old name is in use. To rename an item together
+with everything that refers to it, use `mxrb rename App.mpr OLD NEW --apply` and
+export again.
+
+An export made before this list existed (`documents` in
+`.mxrb/semantic_metadata.json`) keeps the items its Ruby does not mention.
+
 ## Ruby mode
 
 Ruby mode can also start without an existing Mendix project:

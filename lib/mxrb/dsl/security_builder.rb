@@ -135,7 +135,7 @@ module Mxrb
       end
 
       def evaluate(path)
-        instance_eval(File.read(path), path, 1)
+        instance_eval(SourceFile.read(path), path, 1)
       end
 
       def evaluate_dir(dir)

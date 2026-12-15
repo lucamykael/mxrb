@@ -663,8 +663,9 @@ module Mxrb
         plan
       end
 
-      # Documents whose Ruby declaration was deleted. The native baseline
-      # would restore them on generation, so their removal is explicit.
+      # Documents whose Ruby declaration was deleted. The native baseline of an
+      # export that does not list its documents restores them on generation, so
+      # their removal is explicit.
       def removed_documents(link, base, root)
         declared = lambda do |root, paths|
           paths.flat_map do |path|

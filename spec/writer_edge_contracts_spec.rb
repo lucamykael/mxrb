@@ -568,9 +568,10 @@ RSpec.describe Mxrb::Writer, 'remaining edge contracts' do
       '$Type' => 'Forms$Snippet', 'Name' => 'Old'
     )
     expect(mpr).to receive(:delete_unit).with('old-id')
+    writer.instance_variable_set(:@removals, Mxrb::Writer::Removals.new([], []))
     writer.send(
       :write_native_documents, mpr, 'module-id',
-      native_documents: [], managed_native_document_types: ['Forms$Snippet']
+      name: 'App', native_documents: [], managed_native_document_types: ['Forms$Snippet']
     )
 
     expect(writer.send(

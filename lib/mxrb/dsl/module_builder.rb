@@ -7,6 +7,7 @@ module Mxrb
       include IntegrationDocuments
       include CodeActions
       include Workflows
+      include ExportedDocuments
       include PresentationDocuments
       include AssetDocuments
       include ArtifactDocuments
@@ -16,10 +17,11 @@ module Mxrb
                   :scheduled_events, :rules, :rest_response_metadata,
                   :native_documents, :managed_native_document_types
 
-      def initialize(name, flow_metadata: {}, preserve_native_pages: false)
+      def initialize(name, exported: {}, flow_metadata: exported.fetch('flows', {}), preserve_native_pages: false)
         @name             = name.to_s
         @metadata         = {}
         @folders          = {}
+        @exported         = exported
         @flow_metadata    = flow_metadata
         @flow_metadata_offsets = Hash.new(0)
         @preserve_native_pages = preserve_native_pages
@@ -328,7 +330,7 @@ module Mxrb
       end
 
       def evaluate(path)
-        instance_eval(File.read(path), path, 1)
+        instance_eval(SourceFile.read(path), path, 1)
       end
 
       def evaluate_dir(dir)
@@ -379,7 +381,8 @@ module Mxrb
           enumerations: @enumerations, constants: @constants,
           scheduled_events: @scheduled_events, native_documents: @native_documents,
           rest_responses: @rest_response_metadata,
-          managed_native_document_types: @managed_native_document_types
+          managed_native_document_types: @managed_native_document_types,
+          removed_documents:, removed_associations:
         }
       end
     end

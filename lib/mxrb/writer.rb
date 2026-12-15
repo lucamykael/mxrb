@@ -12,6 +12,7 @@ require 'time'
 require_relative 'model/navigation'
 require_relative 'writer/access_edit'
 require_relative 'writer/page_overlay'
+require_relative 'writer/removals'
 require_relative 'writer/data_sources'
 require_relative 'forms/mpr_codec'
 require_relative 'settings/mpr_codec'
@@ -188,7 +189,8 @@ module Mxrb
     def native_inputs(mod)
       declared = %i[pages microflows nanoflows rules menus enumerations constants scheduled_events entities]
                  .to_h { |kind| [kind, Array(mod[kind]).map { _1.fetch(:name).to_s }] }
-      mod.slice(:native_documents, :managed_native_document_types, :menus).merge(declared:)
+      members = Array(mod[:entities]).flat_map { |entity| [*entity[:attributes], *entity[:associations]].map { _1[:name].to_s } }
+      mod.slice(:native_documents, :managed_native_document_types, :menus).merge(declared:, members:)
     end
 
     # nil when the value holds an object without a canonical form or JSON
@@ -2105,6 +2107,7 @@ module Mxrb
       write_typed_project_settings(mpr, root_id)
       ensure_project_documents(mpr, root_id)
       write_system_texts(mpr, root_id, @definition[:system_texts]) if @definition[:system_texts]
+      @removals = Removals.new(native_units, @definition.fetch(:modules))
       @definition.fetch(:modules).each_with_index do |mod, index|
         raw_module = find_named(mpr, 'Modules', root_id, mod.fetch(:name))
         existing_module = if raw_module
@@ -2132,28 +2135,60 @@ module Mxrb
           mpr, module_id, mod.fetch(:name).to_s, mod.fetch(:entities)
         )
         write_documents(mpr, module_id, mod)
-        place_documents_in_folders(mpr, module_id, mod.fetch(:folders, {}))
+        remove_documents(mpr, module_id, mod.fetch(:removed_documents, []))
+        place_documents_in_folders(mpr, module_id, mod.fetch(:folders, {}), removed: mod.fetch(:removed_documents, []))
         @progress.advance(detail: "module #{mod.fetch(:name)}")
       end
       write_project_security(mpr, root_id, @definition[:security]) if @definition[:security]
       write_project_navigation(mpr, root_id, @definition[:navigation]) if @definition[:navigation]
+      @removals.verify!(mpr, unit_modules(mpr, root_id))
       @progress.advance(detail: 'project security and navigation')
     end
 
+    def remove_documents(mpr, module_id, removed)
+      return if removed.empty?
+
+      removed = removed.map { [_1.fetch(:type).to_s, _1.fetch(:name).to_s] }
+      collect_documents(mpr, module_id).each do |raw|
+        document = mpr.parse_contents(raw)
+        mpr.delete_unit(raw.fetch('UnitID')) if removed.include?(document.values_at('$Type', 'Name').map(&:to_s))
+      end
+    end
+
+    # The name of the module that holds each unit.
+    def unit_modules(mpr, root_id)
+      names = {}
+      mark = lambda do |unit_id, name|
+        mpr.children_of(unit_id).each do |raw|
+          names[raw.fetch('UnitID')] = name
+          mark.call(raw.fetch('UnitID'), name)
+        end
+      end
+      mpr.children_of(root_id).select { _1['ContainmentName'] == 'Modules' }.each do |raw|
+        mark.call(raw.fetch('UnitID'), mpr.parse_contents(raw)['Name'])
+      end
+      names
+    end
+
     # A declared folder is where its documents end up, wherever they were written.
-    def place_documents_in_folders(mpr, module_id, folders)
+    def place_documents_in_folders(mpr, module_id, folders, removed: [])
       return if folders.empty?
 
       documents = collect_documents(mpr, module_id).group_by { mpr.parse_contents(_1)['Name'].to_s }
       declared = Hash.new { |paths, member| paths[member] = [] }
       folders.each do |path, members|
         folder_id = ensure_folder_path(mpr, module_id, path)
-        members.each { declared[_1] << [path, folder_id] }
+        members.reject { removed_member?(_1, removed) }.each { declared[_1] << [path, folder_id] }
       end
       declared.each do |(name, kind), targets|
         place_folder_members(mpr, folder_members(mpr, documents.fetch(name, []), targets.first.first, name, kind),
                              targets.map(&:last))
       end
+    end
+
+    # A folder may still name a document that was removed.
+    def removed_member?((name, kind), removed)
+      removed.any? { _1.fetch(:name).to_s == name && (kind.nil? || document_kind('$Type' => _1.fetch(:type)) == kind) }
     end
 
     # Studio Pro lets a module hold same-named documents, so a name can stand for
@@ -2504,6 +2539,7 @@ module Mxrb
         next if retained.include?(raw.fetch('UnitID'))
         next if declared[[document['$Type'].to_s, document['Name'].to_s]]
 
+        @removals.add("#{mod.fetch(:name)}.#{document['Name']}")
         mpr.delete_unit(raw.fetch('UnitID'))
       end
     end
@@ -3202,8 +3238,9 @@ module Mxrb
       existing_cross_associations = array_items(existing[cross_associations_key]).to_h do |association|
         [association['Name'], association]
       end
-      associations = existing_associations.values
-      cross_associations = existing_cross_associations.values
+      associations, cross_associations = [existing_associations, existing_cross_associations].map do |stored|
+        stored.except(*mod.fetch(:removed_associations, [])).values.select { connected?(_1, entity_ids.values) }
+      end
       mod.fetch(:entities).flat_map do |entity|
         entity.fetch(:associations, []).map do |association|
           target_module, target_name = association_target(association.fetch(:target), mod.fetch(:name))
@@ -3248,6 +3285,12 @@ module Mxrb
       else
         mpr.insert_unit(container_uuid: module_id, containment_name: 'DomainModel', contents_doc: doc)
       end
+    end
+
+    # An association goes with the entities it connects.
+    def connected?(association, entity_ids)
+      ids = entity_ids.map { IO::BsonCodec.extract_id(_1) }
+      association.values_at('ParentPointer', 'ChildPointer').compact.all? { ids.include?(IO::BsonCodec.extract_id(_1)) }
     end
 
     def association_target(target, default_module)

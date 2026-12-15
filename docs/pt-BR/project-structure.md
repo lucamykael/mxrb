@@ -39,6 +39,21 @@ manifesto são gravadas.
 A estrutura suporta Ruby para um Mendix novo, Ruby sobre baseline exportado,
 Mendix para Ruby editável e Mendix → Ruby → Mendix estruturalmente equivalente.
 
+### Remover e renomear
+
+Para remover do modelo um documento, uma entidade, uma associação ou um módulo
+inteiro, apague o Ruby dele: o arquivo e a linha `evaluate` que o carrega. A
+geração remove só o que a exportação listou e para quando algo que fica ainda usa
+o item removido, dizendo quem usa. A linha `folder` dele pode ficar ou sair.
+
+Trocar o nome na declaração remove o item antigo e cria um novo; por isso a
+geração para do mesmo jeito enquanto o nome antigo estiver em uso. Para renomear
+um item junto com tudo que se refere a ele, use
+`mxrb rename App.mpr ANTIGO NOVO --apply` e exporte de novo.
+
+Uma exportação feita antes dessa lista existir (`documents` em
+`.mxrb/semantic_metadata.json`) mantém os itens que o Ruby não cita.
+
 ## Modo Ruby
 
 O modo Ruby também pode começar sem um projeto Mendix existente:
