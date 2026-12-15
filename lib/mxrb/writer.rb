@@ -8003,15 +8003,19 @@ module Mxrb
           'Bind' => true,
           'ImportMappingCall' => import_mapping_call_doc(activity),
           'ResultVariableName' => activity[:output].to_s,
-          'VariableType' => {
-            '$ID' => SecureRandom.uuid,
-            '$Type' => 'DataTypes$ObjectType',
-            'Entity' => activity[:result_entity].to_s
-          }
+          'VariableType' => mapping_result_type_doc(activity)
         },
         'IsValidationRequired' => activity[:validate] == true,
         'XmlDocumentVariableName' => activity[:variable].to_s,
         'ErrorHandlingType' => mendix_enum(activity[:error])
+      }
+    end
+
+    def mapping_result_type_doc(activity)
+      {
+        '$ID' => SecureRandom.uuid,
+        '$Type' => activity[:result_list] ? 'DataTypes$ListType' : 'DataTypes$ObjectType',
+        'Entity' => activity[:result_entity].to_s
       }
     end
 
@@ -8270,11 +8274,7 @@ module Mxrb
           'ReturnValueMapping' => activity[:result_mapping].to_s
         },
         'ResultVariableName' => activity[:variable].to_s,
-        'VariableType' => {
-          '$ID' => SecureRandom.uuid,
-          '$Type' => 'DataTypes$ObjectType',
-          'Entity' => activity[:result_entity].to_s
-        }
+        'VariableType' => mapping_result_type_doc(activity)
       }
     end
 

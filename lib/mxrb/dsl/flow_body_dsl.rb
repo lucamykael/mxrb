@@ -316,12 +316,13 @@ module Mxrb
         }
       end
 
+      # `result_list: true` binds every object the result mapping reads, not one.
       def call_rest(method:, location:, location_parameters: [], headers: UNSET,
                     username: nil, password: nil,
                     client_certificate: nil, proxy: nil,
                     request_mapping: nil, request_variable: nil,
                     request_body: nil, request_parameters: [],
-                    result_mapping: nil, as: nil, result_entity: nil,
+                    result_mapping: nil, as: nil, result_entity: nil, result_list: false,
                     timeout: nil, commit: :yes_without_events,
                     result_handling: :mapping,
                     result_content_type: :json, force_single: false, single: false,
@@ -372,7 +373,7 @@ module Mxrb
           request_body: _optional_string(request_body),
           request_parameters: Array(request_parameters),
           result_mapping: result_mapping.to_s, variable: as.to_s,
-          result_entity: result_entity.to_s, timeout: timeout.to_s,
+          result_entity: result_entity.to_s, result_list: result_list == true, timeout: timeout.to_s,
           commit: commit.to_s, result_handling: handling.to_s,
           result_content_type: result_content_type.to_s,
           force_single: force_single == true, single: single == true,
@@ -414,13 +415,14 @@ module Mxrb
         }
       end
 
-      def import_xml(document, mapping:, as:, result_entity:, validate: false,
+      # `result_list: true` binds every object the mapping reads, not only one.
+      def import_xml(document, mapping:, as:, result_entity:, result_list: false, validate: false,
                      content_type: :xml, commit: :yes_without_events,
                      force_single: false, single: false, object_handling: :create,
                      parameter_variable: nil, error: :rollback)
         _acts << {
           type: :import_xml, variable: document.to_s, mapping: mapping.to_s,
-          output: as.to_s, result_entity: result_entity.to_s,
+          output: as.to_s, result_entity: result_entity.to_s, result_list: result_list == true,
           validate: validate == true, content_type: content_type.to_s,
           commit: commit.to_s, force_single: force_single == true,
           single: single == true, object_handling: object_handling.to_s,
