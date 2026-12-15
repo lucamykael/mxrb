@@ -100,6 +100,10 @@ Studio Pro sie zeichnet. Stünde die Aktivität in jedem Pfad, würde ihre Varia
 zweimal deklariert, was Mendix ablehnt. `continue_at` braucht eine Markierung im
 selben Flow und einen vorangehenden Schritt oder Zweig auf seinem eigenen Pfad.
 
+Ein `annotation_flow` kann keinen Merge nennen, weil Ruby keine deklariert. Der
+Export verbindet eine solche Notiz mit dem Schritt nach dem Merge. Die ursprüngliche
+Verbindung bleibt, solange die Aktivitäten des Flows nicht bearbeitet werden.
+
 Services registrieren ihre vollständig definierten Methoden mit
 `flow :microflow, main: :main_line`; `:nanoflow` und `:rule` funktionieren ebenso.
 Der Mendix-Export nutzt
