@@ -138,6 +138,10 @@ parameter :FromView, type: :boolean, required: false, default_value: 'false',
 
 Uma opção omitida mantém o que o projeto original guarda.
 
+Adicionar um parâmetro, mudar o tipo dele e apagar a linha dele têm efeito, mesmo
+quando as atividades do fluxo continuam iguais. Uma definição escrita sem os
+metadados da exportação só adiciona e altera: o parâmetro não citado é mantido.
+
 Uma operação de lista `list_range` recebe as expressões `limit:` e `offset:`. Uma
 agregação recebe `expression:` para calcular um valor por objeto em vez de ler
 `attribute:`; um `reduce` recebe também `initial:` e o tipo que ele retorna em
