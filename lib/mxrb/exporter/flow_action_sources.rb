@@ -261,6 +261,7 @@ module Mxrb
         args << "mapping: #{ruby(mapping['ReturnValueMapping'])}"
         args << "as: :#{result['ResultVariableName']}"
         args << "result_entity: #{ruby(result.dig('VariableType', 'Entity'))}"
+        args << 'result_list: true' if result.dig('VariableType', '$Type') == 'DataTypes$ListType'
         args << 'validate: true' if action['IsValidationRequired'] == true
         content_type = underscore(mapping['ContentType'])
         args << "content_type: :#{content_type}" unless content_type == 'xml'
@@ -338,6 +339,7 @@ module Mxrb
         end
         args << "as: :#{result['ResultVariableName']}" unless result['ResultVariableName'].to_s.empty?
         args << "result_entity: #{ruby(result.dig('VariableType', 'Entity'))}" if result.dig('VariableType', 'Entity')
+        args << 'result_list: true' if result.dig('VariableType', '$Type') == 'DataTypes$ListType'
         args << "timeout: #{ruby(action['TimeOutExpression'])}" if action['UseRequestTimeOut'] == true
         args << "commit: :#{underscore(import_call['Commit'])}" unless import_call['Commit'].to_s.empty?
         content_type = underscore(import_call['ContentType'])

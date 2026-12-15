@@ -60,6 +60,9 @@ Adding a parameter, changing its type and deleting its line all apply, even when
 the activities of the flow stay the same. A definition written without export
 metadata only adds and changes parameters: one it does not mention is kept.
 
+`import_xml` and `call_rest` with a result mapping bind one object. `result_list: true`
+binds the list of every object the mapping reads.
+
 A `list_range` list operation takes `limit:` and `offset:` expressions. An
 aggregate takes `expression:` to compute a value per object instead of reading
 `attribute:`; a `reduce` also takes `initial:` and the type it `returns:`:
