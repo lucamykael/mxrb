@@ -30,7 +30,10 @@ module Mxrb
         body = []
         body << "  layout #{ruby(page.layout_id)}" if page.layout_id
         body << "  title #{ruby(page.title)}"
-        body << '  popup!' if page.popup_width.to_i.positive? || page.popup_height.to_i.positive?
+        if page.popup_width.to_i.positive? || page.popup_height.to_i.positive?
+          body << "  popup! width: #{page.popup_width.to_i}, height: #{page.popup_height.to_i}, " \
+                  "resizable: #{page.popup_resizable == true}"
+        end
         unless page.allowed_module_roles.empty?
           body << "  allowed_roles #{page.allowed_module_roles.map do
             symbol(_1)

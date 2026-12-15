@@ -14,12 +14,18 @@ module Mxrb
     # The writer follows these schemas exactly, and projects made by generators for them
     # may leave out fields the version has, so their stored fields prove nothing.
     WRITER_SCHEMAS = %w[10.24.0.73019 11.12.1].freeze
-    private_constant :IDENTITY
+    # Settings the Ruby can ask for, with the values that ask for nothing. Losing any
+    # other value without a word would look like the edit had worked.
+    SETTINGS = {
+      'ExportLevel' => ['', 'Hidden'], 'StrictMode' => [false], 'StrictPageUrlCheck' => [true],
+      'ActionDefaultReturnName' => ['', 'ReturnValueName'], 'Platform' => ['', 'All']
+    }.freeze
+    private_constant :IDENTITY, :SETTINGS
 
     def self.applies_to?(version) = !WRITER_SCHEMAS.include?(version.to_s)
 
     def self.from(documents, version:, template_root: File.join(__dir__, 'templates', 'project'))
-      fields = new
+      fields = new(version)
       documents.each { fields.learn(_1) }
       template = File.join(template_root, "#{version}.json")
       if File.file?(template)
@@ -30,7 +36,8 @@ module Mxrb
       fields
     end
 
-    def initialize
+    def initialize(version = nil)
+      @version = version
       @fields = Hash.new { |hash, type| hash[type] = Set.new(IDENTITY) }
       @markers = Hash.new { |hash, field| hash[field] = Set.new }
     end
@@ -70,8 +77,19 @@ module Mxrb
       return false unless type.is_a?(String) && @fields.key?(type)
 
       unknown = document.keys - @fields[type].to_a
-      unknown.each { document.delete(_1) }
+      unknown.each do |field|
+        verify_setting!(document, field)
+        document.delete(field)
+      end
       [unknown.any?, *document.map { |key, entry| stored_marker!(type, key, entry) }].any?
+    end
+
+    def verify_setting!(document, field)
+      value = document[field]
+      return if value.nil? || SETTINGS.fetch(field, [value]).include?(value)
+
+      owner = [document['$Type'].split('$').last, document['Name']].compact.join(' ')
+      raise ValidationError, "#{owner}: Mendix #{@version} has no #{field}, so it cannot be #{value.inspect}"
     end
 
     def stored_marker!(type, key, entry)

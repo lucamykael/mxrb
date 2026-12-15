@@ -126,7 +126,7 @@ module Mxrb
         end
         options = []
         options << "  check_security #{doc.fetch('CheckSecurity', true) == true}"
-        options << "  strict_page_url_check #{doc.fetch('StrictPageUrlCheck', true) == true}"
+        options << "  strict_page_url_check #{doc['StrictPageUrlCheck'] == true}" if doc.key?('StrictPageUrlCheck')
         options << "  admin_user #{ruby(doc.fetch('AdminUserName', 'MxAdmin'))}"
         options << "  admin_user_role #{ruby(doc['AdminUserRole'])}" unless doc['AdminUserRole'].to_s.empty?
         options << "  demo_users #{doc['EnableDemoUsers'] == true}"
@@ -139,7 +139,7 @@ module Mxrb
         guest = "  guest_access #{doc['EnableGuestAccess'] == true}"
         guest += ", role: #{ruby(doc['GuestUserRole'])}" unless doc['GuestUserRole'].to_s.empty?
         options << guest
-        options << "  strict_mode #{doc.fetch('StrictMode', false) == true}"
+        options << "  strict_mode #{doc['StrictMode'] == true}" if doc.key?('StrictMode')
         options.concat(project_access_source(doc, 'FileDocumentAccess', 'file_document_access_rule',
                                              'clear_file_document_access_rules!'))
         options.concat(project_access_source(doc, 'ImageAccess', 'image_access_rule',
