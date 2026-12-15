@@ -31,12 +31,17 @@ module Mxrb
         @return_node_ref = nil
       end
 
-      def parameter(name, type:, id: nil, relative_middle_point: nil, size: nil)
+      # `required`, `default_value` and `documentation` left out keep what the
+      # original project stores, or Studio Pro's defaults in a new flow.
+      def parameter(name, type:, required: nil, default_value: nil, documentation: nil,
+                    id: nil, relative_middle_point: nil, size: nil)
         metadata = Array(@metadata['parameters']).find { _1['name'].to_s == name.to_s } || {}
         type = type.merge('$ID' => metadata['type_id']) \
           if type.is_a?(Hash) && metadata['type_id'].to_s != ''
         @parameters << {
           name: name.to_s, type: type.is_a?(Hash) ? type : type.to_s,
+          required: required.nil? ? nil : required == true,
+          default_value: default_value&.to_s, documentation: documentation&.to_s,
           id: (id || metadata['id'])&.to_s,
           relative_middle_point: (relative_middle_point || metadata['relative_middle_point'])&.to_s,
           size: (size || metadata['size'])&.to_s

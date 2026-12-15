@@ -129,6 +129,15 @@ Um caminho também pode voltar a uma atividade pela qual já passou, como faz um
 nova tentativa a partir de um caminho de erro. A exportação escreve esse laço com
 o mesmo par `as_node` e `continue_at` descrito abaixo.
 
+Um parâmetro pode ser opcional e ter valor padrão e documentação:
+
+```ruby
+parameter :FromView, type: :boolean, required: false, default_value: 'false',
+                     documentation: 'Aberta para leitura'
+```
+
+Uma opção omitida mantém o que o projeto original guarda.
+
 Uma operação de lista `list_range` recebe as expressões `limit:` e `offset:`. Uma
 agregação recebe `expression:` para calcular um valor por objeto em vez de ler
 `attribute:`; um `reduce` recebe também `initial:` e o tipo que ele retorna em

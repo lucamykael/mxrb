@@ -47,6 +47,15 @@ A path may also come back to an activity it already passed, as a retry from an
 error path does. The export writes that loop with the same `as_node` and
 `continue_at` pair described below.
 
+A parameter may be optional and have a default value and documentation:
+
+```ruby
+parameter :FromView, type: :boolean, required: false, default_value: 'false',
+                     documentation: 'Opened to read'
+```
+
+An option left out keeps what the original project stores.
+
 A `list_range` list operation takes `limit:` and `offset:` expressions. An
 aggregate takes `expression:` to compute a value per object instead of reading
 `attribute:`; a `reduce` also takes `initial:` and the type it `returns:`:

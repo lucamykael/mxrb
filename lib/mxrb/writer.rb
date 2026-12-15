@@ -51,6 +51,10 @@ module Mxrb
       before_commit after_commit before_delete after_delete
     ].freeze
 
+    FLOW_PARAMETER_FIELDS = {
+      required: 'IsRequired', default_value: 'DefaultValue', documentation: 'Documentation'
+    }.freeze
+
     # Set by synchronization to an earlier generation of the same project: a
     # new output starts as a copy of it (see #reusable).
     REUSE_OUTPUT = 'MXRB_REUSE_OUTPUT'
@@ -3595,6 +3599,7 @@ module Mxrb
           ].each do |key|
             merged.delete(key) unless existing.key?(key)
           end
+          apply_declared_parameter_fields(merged, generated)
         elsif generated['__mxrb_body_declared']
           preserve_keys(merged, existing, %w[MicroflowReturnType]) unless
             generated['__mxrb_return_type_declared']
@@ -4387,7 +4392,9 @@ module Mxrb
         end
         if generated_parameter
           preserve_flow_parameter_metadata(
-            generated_parameter, object, duplicate_type_ids: duplicate_parameter_type_ids
+            generated_parameter, object,
+            undeclared: undeclared_flow_parameter_fields(target, object['Name']),
+            duplicate_type_ids: duplicate_parameter_type_ids
           )
           next
         end
@@ -4469,8 +4476,30 @@ module Mxrb
       ids.tally.select { |_id, count| count > 1 }.keys
     end
 
-    def preserve_flow_parameter_metadata(generated, existing, duplicate_type_ids: [])
-      preserve_keys(generated, existing, %w[$ID RelativeMiddlePoint Size])
+    # A flow whose activities did not change keeps its original body; the options
+    # its Ruby declares for a parameter still apply to it.
+    def apply_declared_parameter_fields(merged, generated)
+      declared = flow_parameters_by_name(generated).to_h do |name, parameter|
+        undeclared = undeclared_flow_parameter_fields(generated, name)
+        [name, parameter.slice(*(FLOW_PARAMETER_FIELDS.values - undeclared))]
+      end
+      return if declared.values.all?(&:empty?)
+
+      merged['ObjectCollection'] = deep_copy(merged['ObjectCollection'])
+      flow_parameters_by_name(merged).each { |name, parameter| parameter.merge!(declared.fetch(name, {})) }
+    end
+
+    def undeclared_flow_parameter_fields(flow, name)
+      flow.fetch('__mxrb_parameters_undeclared', {}).fetch(name, FLOW_PARAMETER_FIELDS.values)
+    end
+
+    def flow_parameters_by_name(flow)
+      array_items((flow['ObjectCollection'] || {})['Objects'])
+        .select { _1['$Type'] == 'Microflows$MicroflowParameter' }.to_h { [_1['Name'], _1] }
+    end
+
+    def preserve_flow_parameter_metadata(generated, existing, undeclared: [], duplicate_type_ids: [])
+      preserve_keys(generated, existing, %w[$ID RelativeMiddlePoint Size HasVariableNameBeenChanged] + undeclared)
       generated_type = generated['VariableType']
       existing_type = existing['VariableType']
       return unless generated_type.is_a?(Hash) && existing_type.is_a?(Hash)
@@ -6880,8 +6909,9 @@ module Mxrb
                        end
         { '$ID' => parameter_id,
           '$Type' => 'Microflows$MicroflowParameter',
-          'DefaultValue' => '', 'Documentation' => '',
-          'HasVariableNameBeenChanged' => false, 'IsRequired' => true,
+          'DefaultValue' => param.fetch(:default_value, ''),
+          'Documentation' => param.fetch(:documentation, ''),
+          'HasVariableNameBeenChanged' => false, 'IsRequired' => param.fetch(:required, true),
           'Name' => param.fetch(:name),
           'RelativeMiddlePoint' => param.fetch(:relative_middle_point, '0;0'),
           'Size' => param.fetch(:size, '30;30'),
@@ -6923,6 +6953,7 @@ module Mxrb
         '__mxrb_allowed_roles_declared' => roles_declared,
         '__mxrb_body_declared' => body_declared,
         '__mxrb_annotations_declared' => annotations_declared,
+        '__mxrb_parameters_undeclared' => undeclared_parameter_fields(flow[:parameters]),
         '__mxrb_annotation_flows_declared' => annotation_flows_declared,
         '__mxrb_return_type_declared' => !flow[:return_type].nil?,
         '__mxrb_return_variable_declared' => !flow[:return_variable_name].nil?,
@@ -6936,6 +6967,13 @@ module Mxrb
         ),
         'ObjectCollection' => object_collection,
         'Flows' => IO::BsonCodec.build_array(graph[:flows]) }
+    end
+
+    # What each parameter leaves out in Ruby: an original keeps its own value.
+    def undeclared_parameter_fields(parameters)
+      parameters.to_h do |param|
+        [param.fetch(:name), FLOW_PARAMETER_FIELDS.reject { |option, _field| param.key?(option) }.values]
+      end
     end
 
     def microflow_data_type_doc(type, module_name, identity: nil)
