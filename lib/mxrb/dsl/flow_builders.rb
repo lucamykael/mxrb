@@ -145,6 +145,7 @@ module Mxrb
           allow_concurrent_execution: @allow_concurrent_execution,
           apply_entity_access: @apply_entity_access,
           mark_as_used: @mark_as_used, excluded: @excluded,
+          activity_options_authoritative: @metadata['activity_options'] == true,
           annotations_authoritative: @annotations_authoritative || body_contains_annotation?(@body),
           annotation_flows_authoritative: body_contains_annotation_flow?(@body),
           preserve_native_body: !@expected_body_fingerprint.nil? &&

@@ -43,6 +43,10 @@ an error of that activity is ignored and the flow goes on with the next step.
 `disabled` after an activity is Studio Pro's "Disable": the activity stays in the
 flow and is skipped when the flow runs, in Mendix and in the Ruby runtime.
 
+Adding or deleting `disabled`, `continue_on_error` or `error:` applies to an
+activity of the original project too. Ruby exported by an older version does not
+write all of them, so there a missing option keeps what the original stores.
+
 A path may also come back to an activity it already passed, as a retry from an
 error path does. The export writes that loop with the same `as_node` and
 `continue_at` pair described below.

@@ -336,7 +336,10 @@ module Mxrb
             'unit_id' => flow.respond_to?(:id) ? flow.id.to_s : nil,
             'parameters' => parameters,
             'return_type_id' => return_type.is_a?(Hash) ? document_id(return_type) : nil,
-            'body_fingerprint' => fingerprint
+            'body_fingerprint' => fingerprint,
+            # This export writes `disabled` and the error handling of every activity,
+            # so one that is missing from the Ruby was taken out.
+            'activity_options' => (true if fingerprint)
           }.compact
           [flow.name.to_s, metadata]
         end
