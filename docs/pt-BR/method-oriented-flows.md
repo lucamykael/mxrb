@@ -122,6 +122,25 @@ compilada. Os métodos não são comentários ou uma segunda representação dec
 `continue_on_error` depois de uma atividade é o tratamento de erro "Continue" do
 Studio Pro: um erro dessa atividade é ignorado e o fluxo segue para o próximo passo.
 
+`disabled` depois de uma atividade é o "Disable" do Studio Pro: a atividade
+continua no fluxo e é pulada quando o fluxo roda, no Mendix e no runtime Ruby.
+
+Um caminho também pode voltar a uma atividade pela qual já passou, como faz uma
+nova tentativa a partir de um caminho de erro. A exportação escreve esse laço com
+o mesmo par `as_node` e `continue_at` descrito abaixo.
+
+Uma operação de lista `list_range` recebe as expressões `limit:` e `offset:`. Uma
+agregação recebe `expression:` para calcular um valor por objeto em vez de ler
+`attribute:`; um `reduce` recebe também `initial:` e o tipo que ele retorna em
+`returns:`:
+
+```ruby
+list_operation :list_range, :Orders, limit: "10", offset: "$Skip", as: :Page
+aggregate :Orders, function: :all, as: :AllPaid, expression: "$currentObject/Paid"
+aggregate :Orders, function: :reduce, as: :Numbers, initial: "''", returns: :string,
+                   expression: "$currentResult + $currentObject/Number"
+```
+
 Quando dois caminhos que não são ramos da mesma decisão chegam à mesma atividade,
 por exemplo um caminho de erro e um ramo, a atividade é escrita uma vez. O caminho
 que a declara marca a atividade com `as_node`, e cada outro caminho termina com

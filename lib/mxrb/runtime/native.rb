@@ -1127,7 +1127,7 @@ module Mxrb
                  current.dig('Action', 'ErrorHandlingType') == 'Rollback'
                 action_snapshot = store.snapshot
               end
-              if type == 'Microflows$ActionActivity'
+              if type == 'Microflows$ActionActivity' && current['Disabled'] != true
                 with_error_scope(current['Action'], error_edge) { execute_action(current['Action'], variables) }
               end
               execute_loop(current, outgoing, variables, label:) if type == 'Microflows$LoopedActivity'

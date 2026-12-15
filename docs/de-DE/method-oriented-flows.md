@@ -42,6 +42,26 @@ behalten die Typen und den Standardzweig.
 „Continue“ in Studio Pro: Ein Fehler dieser Aktivität wird ignoriert und der Flow
 läuft mit dem nächsten Schritt weiter.
 
+`disabled` nach einer Aktivität entspricht „Disable“ in Studio Pro: Die Aktivität
+bleibt im Flow und wird beim Ausführen übersprungen, in Mendix und in der
+Ruby-Runtime.
+
+Ein Pfad kann auch zu einer Aktivität zurückkehren, die er schon durchlaufen hat,
+etwa ein erneuter Versuch aus einem Fehlerpfad. Der Export schreibt diese Schleife
+mit demselben Paar aus `as_node` und `continue_at`, das unten beschrieben ist.
+
+Eine Listenoperation `list_range` nimmt die Ausdrücke `limit:` und `offset:`. Eine
+Aggregation nimmt `expression:`, um pro Objekt einen Wert zu berechnen, statt
+`attribute:` zu lesen; ein `reduce` nimmt zusätzlich `initial:` und den Typ, den es
+mit `returns:` zurückgibt:
+
+```ruby
+list_operation :list_range, :Orders, limit: "10", offset: "$Skip", as: :Page
+aggregate :Orders, function: :all, as: :AllPaid, expression: "$currentObject/Paid"
+aggregate :Orders, function: :reduce, as: :Numbers, initial: "''", returns: :string,
+                   expression: "$currentResult + $currentObject/Number"
+```
+
 Erreichen zwei Pfade, die nicht die Zweige derselben Entscheidung sind, dieselbe
 Aktivität, etwa ein Fehlerpfad und ein Zweig, wird die Aktivität einmal geschrieben.
 Der Pfad, der sie deklariert, markiert sie mit `as_node`; jeder andere Pfad endet
