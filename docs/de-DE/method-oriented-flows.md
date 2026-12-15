@@ -50,6 +50,15 @@ Ein Pfad kann auch zu einer Aktivität zurückkehren, die er schon durchlaufen h
 etwa ein erneuter Versuch aus einem Fehlerpfad. Der Export schreibt diese Schleife
 mit demselben Paar aus `as_node` und `continue_at`, das unten beschrieben ist.
 
+Ein Parameter kann optional sein und einen Standardwert und eine Dokumentation haben:
+
+```ruby
+parameter :FromView, type: :boolean, required: false, default_value: 'false',
+                     documentation: 'Zum Lesen geöffnet'
+```
+
+Eine weggelassene Option behält den Wert des ursprünglichen Projekts.
+
 Eine Listenoperation `list_range` nimmt die Ausdrücke `limit:` und `offset:`. Eine
 Aggregation nimmt `expression:`, um pro Objekt einen Wert zu berechnen, statt
 `attribute:` zu lesen; ein `reduce` nimmt zusätzlich `initial:` und den Typ, den es

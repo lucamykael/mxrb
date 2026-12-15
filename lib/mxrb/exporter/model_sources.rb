@@ -311,7 +311,18 @@ module Mxrb
                       else
                         symbol(type)
                       end
-        "  parameter #{symbol(name)}, type: #{type_source}"
+        arguments = [symbol(name), "type: #{type_source}", *flow_parameter_options(parameter)]
+        "  parameter #{arguments.join(', ')}"
+      end
+
+      def flow_parameter_options(parameter)
+        options = []
+        options << 'required: false' if parameter['IsRequired'] == false
+        { 'default_value' => 'DefaultValue', 'documentation' => 'Documentation' }.each do |option, field|
+          value = parameter[field].to_s
+          options << "#{option}: #{ruby(value)}" unless value.empty?
+        end
+        options
       end
 
       def flow_type_spec(type)
