@@ -484,7 +484,7 @@ RSpec.describe Mxrb::Exporter, 'remaining edge contracts' do
 
   it 'exports semantic metadata for scalar parameters and id-less flows' do
     flow = double(name: 'Run', parameters: ['scalar'], objects: [], flows: [])
-    mod = double(name: 'App', rules: [flow], microflows: [], nanoflows: [])
+    mod = double(name: 'App', rules: [flow], microflows: [], nanoflows: [], associations: [], document_names: {})
     exporter.instance_variable_set(:@output_dir, '/tmp/unused')
     allow(exporter).to receive(:write)
     exporter.send(:export_semantic_metadata, [mod])
@@ -702,7 +702,7 @@ RSpec.describe Mxrb::Exporter, 'remaining edge contracts' do
         id: 'flow-id', name: 'Run', parameters: [{ 'Name' => 'Value', 'Type' => 'String' }],
         objects: [], flows: [], return_type_document: nil
       )
-      mod = double(name: 'App', rules: [flow], microflows: [], nanoflows: [])
+      mod = double(name: 'App', rules: [flow], microflows: [], nanoflows: [], associations: [], document_names: {})
       exporter.send(:export_semantic_metadata, [mod])
       metadata = JSON.parse(File.read(File.join(directory, '.mxrb', 'semantic_metadata.json')))
       expect(metadata.dig('modules', 'App', 'flows', 'Run', 'parameters', 0))

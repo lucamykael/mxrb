@@ -347,7 +347,9 @@ module Mxrb
           metadata = entries.map(&:last)
           metadata.one? ? metadata.first : metadata
         end
-        [mod.name.to_s, { 'flows' => flows }]
+        # What a later Ruby of this export no longer declares was taken out.
+        [mod.name.to_s, { 'flows' => flows, 'documents' => mod.document_names(RUBY_PROJECTED_DOCUMENT_TYPES),
+                          'associations' => mod.associations.map { _1.name.to_s } }]
       end
       write(
         File.join(@output_dir, '.mxrb', 'semantic_metadata.json'),

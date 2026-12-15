@@ -4,6 +4,8 @@ require 'digest'
 require 'json'
 require 'base64'
 require_relative '../native_fragment_store'
+require_relative 'source_file'
+require_relative 'exported_documents'
 require_relative 'integration_documents'
 require_relative 'code_actions'
 require_relative 'workflows'
@@ -120,9 +122,9 @@ module Mxrb
       end
 
       def module(name, &block)
-        flows = @semantic_metadata.dig('modules', name.to_s, 'flows') || {}
         mod = ModuleBuilder.new(
-          name, flow_metadata: flows, preserve_native_pages: @preserve_native_pages
+          name, exported: @semantic_metadata.dig('modules', name.to_s) || {},
+                preserve_native_pages: @preserve_native_pages
         )
         mod.instance_eval(&block) if block
         @modules << mod
