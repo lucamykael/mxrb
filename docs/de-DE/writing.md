@@ -180,6 +180,22 @@ Importierte Seiten bieten ebenfalls `deep_structure({...})`. Menüs und
 Security sind bearbeitbar. Bei MPR v2 erzeugt MXRB automatisch
 `mprcontents/*.mxunit`.
 
+Aus Mendix 10 und 11 importierte Seiten werden als ein typisierter `form`-Block
+exportiert. Er enthält alle Eigenschaften der Seite, auch Pluggable Widgets und
+ihre Datenquellen; ein Neuaufbau allein aus dem Ruby-Code behält sie daher:
+
+```ruby
+page :Edit_Order do
+  form do
+    popup_width 640
+    # Layout, Widgets, Titel und die übrigen Eigenschaften der Seite
+  end
+end
+```
+
+Eine Seite, die die typisierte Form nicht darstellen kann, behält unter Mendix 10
+die kompakten Methoden. Ältere Mendix-Versionen behalten die oben beschriebene Form.
+
 ## Semantische Werkzeuge
 
 CLI-Befehle: `refs`, `callers`, `callees`, `impact`, `rename`, `remove`,

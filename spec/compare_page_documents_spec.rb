@@ -84,6 +84,12 @@ RSpec.describe 'Mxrb.compare on stored pages' do
         .to eq('$Type' => 'Forms$DivContainer', 'Appearance' => { 'Class' => 'card' })
     end
 
+    it 'ignores an empty class or style the appearance holds' do
+      widget = { '$Type' => 'Forms$DivContainer', 'Appearance' => { 'Class' => 'card', 'Style' => 'top: 0' } }
+      expect(stored(widget.merge('Class' => '', 'Style' => ''))).to eq(stored(widget))
+      expect(stored(widget.merge('Style' => 'left: 0'))).to include('Style' => 'left: 0')
+    end
+
     it 'reports a class the appearance does not hold' do
       expect(stored(container('card', 'other'))).to include('Class' => 'card')
     end

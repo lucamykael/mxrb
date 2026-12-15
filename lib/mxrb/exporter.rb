@@ -160,33 +160,45 @@ module Mxrb
       @forms_codec = Forms::MprCodec.new(pluggable_catalog: @pluggable_catalog)
       @typed_forms_documents = {}
       @typed_pages = {}
-      return unless project.mendix_version.to_s.split('.').first.to_i == 11
+      major = project.mendix_version.to_s.split('.').first.to_i
+      return unless major >= 10
 
+      # A page can only be rebuilt with the definition of each pluggable widget it uses.
       units.each do |unit|
         register_embedded_widget_types(project.parse_bson(unit))
       end
       @typed_forms_documents = units.each_with_object({}) do |unit, typed|
-        document = project.parse_bson(unit)
-        next unless TYPED_FORMS_DOCUMENT_TYPES.include?(document['$Type'])
-
-        typed[unit.fetch('UnitID')] = @forms_codec.decode(document)
-      rescue Forms::MprCodecError, Pluggable::CodecError, KeyError, TypeError => e
-        name = document&.fetch('Name', unit['UnitID'])
-        raise SerializationError, "typed Forms export failed for #{name}: #{e.message}"
+        document = nil
+        model = typed_form(major, -> { document&.fetch('Name', nil) || unit['UnitID'] }) do
+          document = project.parse_bson(unit)
+          @forms_codec.decode(document) if TYPED_FORMS_DOCUMENT_TYPES.include?(document['$Type'])
+        end
+        typed[unit.fetch('UnitID')] = model if model
       end
       @typed_pages = modules.flat_map(&:pages).each_with_object({}) do |page, typed|
+        semantic = semantic_page_baseline?(page.widgets)
         # Transitional documents may store both representations. The typed
         # Forms model has only one binding/label, so use the preserving overlay.
-        next if semantic_page_baseline?(page.widgets) && redundant_forms_aliases?(page.raw_document)
+        next if semantic && redundant_forms_aliases?(page.raw_document)
 
-        typed[page.id] = @forms_codec.decode(page.raw_document)
-      rescue Forms::MprCodecError, Pluggable::CodecError, KeyError, TypeError => e
         # Older MXRB releases generated transitional widgets with concise,
         # semantic fields outside their embedded schema. Their existing page
         # projection is typed and can canonicalize them without a raw fragment.
-        next if semantic_page_baseline?(page.widgets)
+        model = typed_form(major, -> { "page #{page.name}" }, optional: semantic) do
+          @forms_codec.decode(page.raw_document)
+        end
+        typed[page.id] = model if model
+      end
+    end
 
-        raise SerializationError, "typed Forms export failed for page #{page.name}: #{e.message}"
+    # nil when the document keeps its earlier declaration: Mendix 10 falls back
+    # to it for what the typed model cannot read, Mendix 11 reports the document.
+    def typed_form(major, label, optional: false)
+      yield
+    rescue Forms::MprCodecError, Pluggable::CodecError, KeyError, TypeError, ArgumentError => e
+      unless optional || major == 10
+        raise SerializationError,
+              "typed Forms export failed for #{label.call}: #{e.message}"
       end
     end
 
