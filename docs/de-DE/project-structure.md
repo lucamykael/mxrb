@@ -55,6 +55,19 @@ wird. Um ein Element mit allen Verweisen umzubenennen, dient
 Ein Export aus der Zeit vor dieser Liste (`documents` in
 `.mxrb/semantic_metadata.json`) behält Elemente, die sein Ruby nicht nennt.
 
+### Titel, Layout und Fenster einer Seite
+
+Seiten von Mendix 7 bis 9 behalten ihren gespeicherten Inhalt, und Ruby ändert,
+was es angibt: `title` ändert die Übersetzung, die der Export zeigt, und behält
+die anderen; `layout` verschiebt den Inhalt in ein anderes Layout, das die von
+der Seite gefüllten Platzhalter haben muss; `popup!` legt das Fenster fest
+(`width:`, `height:`, `resizable:`, `close_action:`), und eine Seite ohne
+`popup!` erhält eine automatische Größe.
+
+Die Generierung bricht ab, wenn Ruby etwas verlangt, das die Mendix-Version des
+Projekts nicht hat, etwa `strict_mode true` in Mendix 9 oder ein `export_level`
+in Mendix 7.
+
 ## Ruby-Modus
 
 Der Ruby-Modus kann auch ohne vorhandenes Mendix-Projekt beginnen:

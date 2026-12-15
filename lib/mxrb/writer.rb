@@ -11,6 +11,7 @@ require 'sqlite3'
 require 'time'
 require_relative 'model/navigation'
 require_relative 'writer/access_edit'
+require_relative 'writer/page_header'
 require_relative 'writer/page_overlay'
 require_relative 'writer/removals'
 require_relative 'writer/data_sources'
@@ -2101,7 +2102,7 @@ module Mxrb
         'IsSystemProject' => false
       }
       mpr.update_unit(root_id, root_doc)
-      preflight_page_overlays!(mpr, root_id)
+      preflight_page_overlays!(mpr, root_id, native_units)
       apply_native_project_units(mpr, root_id, native_units)
       apply_default_project_units(mpr, root_id)
       write_typed_project_settings(mpr, root_id)
@@ -2142,6 +2143,7 @@ module Mxrb
       write_project_security(mpr, root_id, @definition[:security]) if @definition[:security]
       write_project_navigation(mpr, root_id, @definition[:navigation]) if @definition[:navigation]
       @removals.verify!(mpr, unit_modules(mpr, root_id))
+      verify_page_layouts!(mpr)
       @progress.advance(detail: 'project security and navigation')
     end
 
@@ -2233,9 +2235,10 @@ module Mxrb
       end
     end
 
-    def preflight_page_overlays!(mpr, root_id)
+    def preflight_page_overlays!(mpr, root_id, native_units = [])
       return if mpr.all_units.one?
 
+      exported = native_units.to_h { [_1['unit_id'], _1['doc']] }
       @definition.fetch(:modules).each do |mod|
         mod.fetch(:pages).each do |page|
           next unless page.fetch(:write_mode, :replace).to_sym == :overlay
@@ -2244,7 +2247,9 @@ module Mxrb
           metadata = page[:overlay_metadata] || baseline&.fetch(PageOverlay::METADATA_KEY, nil)
           raw_module = overlay_module_target(mpr, root_id, mod, metadata)
           raw_page = overlay_page_target(mpr, raw_module, page, metadata)
-          verify_page_overlay_target!(mpr.parse_contents(raw_page), page, mod.fetch(:name))
+          # An earlier build may have written another title, layout or window.
+          target = PageHeader.restore(mpr.parse_contents(raw_page), exported[raw_page['UnitID']])
+          verify_page_overlay_target!(target, page, mod.fetch(:name))
         rescue ValidationError => e
           raise ValidationError,
                 "page overlay #{mod.fetch(:name)}.#{page.fetch(:name)}: #{e.message}"
@@ -3422,6 +3427,7 @@ module Mxrb
       if raw
         existing = mpr.parse_contents(raw)
         doc = apply_page_overlay(existing, doc)
+        doc = apply_page_header(existing, doc)
         doc = merge_existing_document(existing, doc)
         strip_internal_keys(doc)
         doc['$ID'] = existing['$ID'] || raw.fetch('UnitID')
@@ -3539,12 +3545,35 @@ module Mxrb
         widgets: overlay.fetch(:widgets), encoded_widgets: overlay.fetch(:encoded_widgets),
         metadata: overlay.fetch(:metadata)
       ).apply
-      %w[__mxrb_allowed_roles_declared __mxrb_deep_structure_declared].each do |key|
+      %w[__mxrb_allowed_roles_declared __mxrb_deep_structure_declared __mxrb_page_header].each do |key|
         result[key] = generated[key] if generated.key?(key)
       end
       result
     rescue ValidationError => e
       raise ValidationError, "page overlay #{generated['Name']}: #{e.message}"
+    end
+
+    def apply_page_header(existing, document)
+      declared = document.delete('__mxrb_page_header')
+      return document unless declared
+
+      @page_layout_edits ||= []
+      PageHeader.new(existing, declared, edits: @page_layout_edits).apply!(document)
+    end
+
+    def verify_page_layouts!(mpr)
+      edits = Array(@page_layout_edits)
+      return if edits.empty?
+
+      root_id = mpr.root_unit.fetch('UnitID')
+      layouts = mpr.units_by_containment('Modules').select { _1['ContainerID'] == root_id }.flat_map do |raw_module|
+        module_name = mpr.parse_contents(raw_module)['Name']
+        collect_documents(mpr, raw_module.fetch('UnitID')).filter_map do |raw|
+          document = mpr.parse_contents(raw)
+          ["#{module_name}.#{document['Name']}", document] if document['$Type'].to_s.end_with?('Layout')
+        end
+      end
+      PageHeader.verify_layouts!(edits, layouts.to_h)
     end
 
     def synchronize_ruby_navigation!(mpr, root_id, declarations)
@@ -5300,6 +5329,7 @@ module Mxrb
           }
         end
         doc['ExportLevel'] = 'Public' if page[:public] == true
+        doc['__mxrb_page_header'] = stored_page_header(page, overlay:)
         return doc
       end
 
@@ -5353,8 +5383,17 @@ module Mxrb
           baseline: nil, metadata: page.fetch(:overlay_metadata),
           widgets: page.fetch(:widgets, []), encoded_widgets: widgets
         }
+        doc['__mxrb_page_header'] = stored_page_header(page, overlay: true)
       end
       apply_page_contract(doc, page)
+    end
+
+    # Content written as form_structure carries its own popup window, so there only a
+    # popup! line of the source counts.
+    def stored_page_header(page, overlay:)
+      PageHeader.verify_supported!(page)
+      declared = page.fetch(:declared_header, {})
+      overlay || page[:popup] ? declared : declared.except(:popup)
     end
 
     def page_parameter_doc(parameter)

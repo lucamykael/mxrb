@@ -54,6 +54,17 @@ um item junto com tudo que se refere a ele, use
 Uma exportação feita antes dessa lista existir (`documents` em
 `.mxrb/semantic_metadata.json`) mantém os itens que o Ruby não cita.
 
+### Título, layout e janela de uma página
+
+Páginas do Mendix 7 ao 9 mantêm o conteúdo guardado, e o Ruby muda o que ele
+declara: `title` muda a tradução que a exportação mostra e mantém as outras;
+`layout` leva o conteúdo para outro layout, que precisa ter os placeholders que
+a página preenche; `popup!` define a janela (`width:`, `height:`, `resizable:`,
+`close_action:`), e uma página sem ele fica com tamanho automático.
+
+A geração para quando o Ruby pede algo que a versão do Mendix do projeto não
+tem, como `strict_mode true` no Mendix 9 ou um `export_level` no Mendix 7.
+
 ## Modo Ruby
 
 O modo Ruby também pode começar sem um projeto Mendix existente:

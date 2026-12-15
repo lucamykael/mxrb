@@ -71,6 +71,18 @@ export again.
 An export made before this list existed (`documents` in
 `.mxrb/semantic_metadata.json`) keeps the items its Ruby does not mention.
 
+### Title, layout and window of a page
+
+Pages of Mendix 7 to 9 keep their stored content, and Ruby changes what it
+states: `title` changes the translation the export shows and keeps the others;
+`layout` moves the content to another layout, which must have the placeholders
+the page fills; `popup!` sets the window (`width:`, `height:`, `resizable:`,
+`close_action:`), and a page without it gets an automatic size.
+
+Generation stops when Ruby asks for something the Mendix version of the project
+does not have, such as `strict_mode true` in Mendix 9 or an `export_level` in
+Mendix 7.
+
 ## Ruby mode
 
 Ruby mode can also start without an existing Mendix project:

@@ -7,6 +7,7 @@ module Mxrb
       include PresentationValues
 
       WRITE_MODES = %i[replace overlay].freeze
+      POPUP_DEFAULTS = { width: 600, height: 400, resizable: true, close_action: '' }.freeze
 
       def initialize(name, default_layout: 'Atlas_Default', public: false, unit_id: nil)
         @name          = name.to_s
@@ -27,12 +28,19 @@ module Mxrb
         @overlay_metadata = nil
         @unit_id = unit_id&.to_s
         @write_mode = :replace
+        # What the source states itself, apart from the defaults above.
+        @declared_header = { popup: { width: 0, height: 0 } }
       end
 
-      def layout(l) = (@layout = l)
-      def title(t)  = (@title = t)
+      def layout(l) = (@declared_header[:layout] = @layout = l)
+      def title(t)  = (@declared_header[:title] = @title = t)
 
-      def popup!(mode: :modal, width: 600, height: 400, resizable: true, close_action: '')
+      def popup!(mode: :modal, **options)
+        unknown = options.keys - POPUP_DEFAULTS.keys
+        raise ArgumentError, "unknown popup option #{unknown.first}" if unknown.any?
+
+        @declared_header[:popup] = options
+        width, height, resizable, close_action = POPUP_DEFAULTS.merge(options).values
         raise ArgumentError, 'popup mode must be modal or popup' unless %i[modal popup].include?(mode.to_sym)
         raise ArgumentError, 'popup dimensions must be nonnegative' unless [width, height].all? do
           _1.is_a?(Integer) && _1 >= 0
@@ -156,7 +164,7 @@ module Mxrb
           deep_structure: @deep_structure, write_mode: @write_mode
         }.merge(
           unit_id: @unit_id, overlay_metadata: @overlay_metadata,
-          forms_model: @forms_model
+          forms_model: @forms_model, declared_header: @declared_header
         )
       end
 

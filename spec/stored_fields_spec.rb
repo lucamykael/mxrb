@@ -47,6 +47,15 @@ RSpec.describe Mxrb::StoredFields do
     expect(fields.project!([1, 'text', nil])).to be(false)
   end
 
+  it 'refuses a setting the version does not have instead of dropping it' do
+    enumeration = { '$Type' => 'Enumerations$Enumeration', 'Name' => 'Status' }
+    asked = enumeration.merge('ExportLevel' => 'Public')
+
+    expect { fields([enumeration]).project!(asked) }
+      .to raise_error(Mxrb::ValidationError, /Enumeration Status: Mendix 7.5.0 has no ExportLevel.*"Public"/)
+    expect(fields([enumeration]).project!(enumeration.merge('ExportLevel' => 'Hidden'))).to be(true)
+  end
+
   it 'also learns the fields of the Studio Pro template of the version' do
     Dir.mktmpdir do |root|
       template = { '$Type' => 'Security$ProjectSecurity', 'StrictMode' => false }
