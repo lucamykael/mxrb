@@ -55,6 +55,8 @@ module Mxrb
       required: 'IsRequired', default_value: 'DefaultValue', documentation: 'Documentation'
     }.freeze
 
+    HANDLED_ERROR_TYPES = %w[Continue Custom CustomWithoutRollBack].freeze
+
     # Set by synchronization to an earlier generation of the same project: a
     # new output starts as a copy of it (see #reusable).
     REUSE_OUTPUT = 'MXRB_REUSE_OUTPUT'
@@ -4426,7 +4428,9 @@ module Mxrb
         original_cursor = match_index + 1
         generated_id = generated_object['$ID']
         id_mapping[generated_id] = original_object['$ID']
-        preserve_flow_object_metadata(generated_object, original_object)
+        preserve_flow_object_metadata(
+          generated_object, original_object, options_declared: target['__mxrb_activity_options_declared'] == true
+        )
       end
 
       generated_flows.each do |flow|
@@ -4552,22 +4556,29 @@ module Mxrb
       generated_type['$ID'] = existing_type['$ID']
     end
 
-    def preserve_flow_object_metadata(generated, original)
+    # What Ruby declares about an activity applies. What it leaves out is kept,
+    # unless the export would have written it (`activity_options` in its metadata).
+    def activity_error_handling(declared, original, options_declared:)
+      return declared if HANDLED_ERROR_TYPES.include?(declared)
+
+      options_declared && HANDLED_ERROR_TYPES.include?(original) ? declared : original
+    end
+
+    def preserve_flow_object_metadata(generated, original, options_declared: false)
       original_id = original['$ID']
       presentation_keys = %w[
         RelativeMiddlePoint Size Caption AutoGenerateCaption BackgroundColor
-        Documentation Disabled ErrorHandlingType
+        Documentation ErrorHandlingType
       ]
+      presentation_keys << 'Disabled' unless generated['Disabled'] == true || options_declared
       if generated['Action'].is_a?(Hash) && original['Action'].is_a?(Hash) &&
          generated['Action']['$Type'] == original['Action']['$Type']
-        generated['Action'] = deep_merge_flow_metadata(
-          original['Action'], generated['Action']
+        error_handling = activity_error_handling(
+          *[generated, original].map { _1['Action']['ErrorHandlingType'] }, options_declared:
         )
-        if original['Action'].key?('ErrorHandlingType')
-          generated['Action']['ErrorHandlingType'] = original['Action']['ErrorHandlingType']
-        else
-          generated['Action'].delete('ErrorHandlingType')
-        end
+        generated['Action'] = deep_merge_flow_metadata(original['Action'], generated['Action'])
+        generated['Action']['ErrorHandlingType'] = error_handling
+        generated['Action'].delete('ErrorHandlingType') if error_handling.nil?
       end
       presentation_keys.each do |key|
         if original.key?(key)
@@ -4576,6 +4587,7 @@ module Mxrb
           generated.delete(key)
         end
       end
+      generated['Disabled'] = false if original.key?('Disabled') && !generated.key?('Disabled')
       generated['$ID'] = original_id
     end
 
@@ -7004,6 +7016,7 @@ module Mxrb
         '__mxrb_apply_entity_access_declared' => !apply_entity_access.nil?,
         '__mxrb_mark_as_used_declared' => !mark_as_used.nil?,
         '__mxrb_excluded_declared' => !excluded.nil?,
+        '__mxrb_activity_options_declared' => flow[:activity_options_authoritative] == true,
         'MicroflowReturnType' => microflow_data_type_doc(
           flow[:return_type], module_name, identity: [identity, 'return_type']
         ),

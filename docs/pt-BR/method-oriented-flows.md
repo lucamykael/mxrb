@@ -125,6 +125,10 @@ Studio Pro: um erro dessa atividade é ignorado e o fluxo segue para o próximo 
 `disabled` depois de uma atividade é o "Disable" do Studio Pro: a atividade
 continua no fluxo e é pulada quando o fluxo roda, no Mendix e no runtime Ruby.
 
+Adicionar ou apagar `disabled`, `continue_on_error` ou `error:` também vale para
+uma atividade do projeto original. O Ruby exportado por uma versão anterior não
+escreve todas, então nele a opção ausente mantém o que o original guarda.
+
 Um caminho também pode voltar a uma atividade pela qual já passou, como faz uma
 nova tentativa a partir de um caminho de erro. A exportação escreve esse laço com
 o mesmo par `as_node` e `continue_at` descrito abaixo.

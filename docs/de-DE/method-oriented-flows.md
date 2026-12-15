@@ -46,6 +46,11 @@ läuft mit dem nächsten Schritt weiter.
 bleibt im Flow und wird beim Ausführen übersprungen, in Mendix und in der
 Ruby-Runtime.
 
+`disabled`, `continue_on_error` oder `error:` hinzuzufügen oder zu löschen wirkt auch
+auf eine Aktivität des ursprünglichen Projekts. Von einer älteren Version
+exportiertes Ruby schreibt nicht alle, dort behält eine fehlende Option den
+ursprünglichen Wert.
+
 Ein Pfad kann auch zu einer Aktivität zurückkehren, die er schon durchlaufen hat,
 etwa ein erneuter Versuch aus einem Fehlerpfad. Der Export schreibt diese Schleife
 mit demselben Paar aus `as_node` und `continue_at`, das unten beschrieben ist.
