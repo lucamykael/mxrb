@@ -68,6 +68,9 @@ Einen Parameter hinzuzufügen, seinen Typ zu ändern und seine Zeile zu löschen
 sich auch dann aus, wenn die Aktivitäten des Flows gleich bleiben. Eine Definition
 ohne Exportmetadaten fügt nur hinzu und ändert: Nicht genannte Parameter bleiben.
 
+`import_xml` und `call_rest` mit einem Ergebnis-Mapping binden ein Objekt.
+`result_list: true` bindet die Liste aller Objekte, die das Mapping liest.
+
 Eine Listenoperation `list_range` nimmt die Ausdrücke `limit:` und `offset:`. Eine
 Aggregation nimmt `expression:`, um pro Objekt einen Wert zu berechnen, statt
 `attribute:` zu lesen; ein `reduce` nimmt zusätzlich `initial:` und den Typ, den es
@@ -101,6 +104,10 @@ Das erzeugte Modell enthält eine Aktivität hinter einer Zusammenführung, wie
 Studio Pro sie zeichnet. Stünde die Aktivität in jedem Pfad, würde ihre Variable
 zweimal deklariert, was Mendix ablehnt. `continue_at` braucht eine Markierung im
 selben Flow und einen vorangehenden Schritt oder Zweig auf seinem eigenen Pfad.
+
+Ein `annotation_flow` kann keinen Merge nennen, weil Ruby keine deklariert. Der
+Export verbindet eine solche Notiz mit dem Schritt nach dem Merge. Die ursprüngliche
+Verbindung bleibt, solange die Aktivitäten des Flows nicht bearbeitet werden.
 
 Services registrieren ihre vollständig definierten Methoden mit
 `flow :microflow, main: :main_line`; `:nanoflow` und `:rule` funktionieren ebenso.

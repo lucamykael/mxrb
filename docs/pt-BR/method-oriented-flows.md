@@ -146,6 +146,9 @@ Adicionar um parâmetro, mudar o tipo dele e apagar a linha dele têm efeito, me
 quando as atividades do fluxo continuam iguais. Uma definição escrita sem os
 metadados da exportação só adiciona e altera: o parâmetro não citado é mantido.
 
+`import_xml` e `call_rest` com mapping de resultado guardam um objeto. Com
+`result_list: true`, guardam a lista de todos os objetos lidos pelo mapping.
+
 Uma operação de lista `list_range` recebe as expressões `limit:` e `offset:`. Uma
 agregação recebe `expression:` para calcular um valor por objeto em vez de ler
 `attribute:`; um `reduce` recebe também `initial:` e o tipo que ele retorna em
@@ -179,6 +182,10 @@ O modelo gerado tem uma atividade atrás de um merge, como o Studio Pro desenha.
 Escrever a atividade uma vez por caminho declararia a variável dela duas vezes, o
 que o Mendix recusa. `continue_at` exige uma marca declarada no mesmo fluxo e um
 passo ou ramo anterior no próprio caminho.
+
+Um `annotation_flow` não pode citar um merge, porque o Ruby não declara merges. A
+exportação liga essa anotação ao passo seguinte ao merge. A ligação original fica
+intacta enquanto as atividades do fluxo não forem editadas.
 
 ## Exportação e compatibilidade
 

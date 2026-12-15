@@ -64,6 +64,9 @@ Adding a parameter, changing its type and deleting its line all apply, even when
 the activities of the flow stay the same. A definition written without export
 metadata only adds and changes parameters: one it does not mention is kept.
 
+`import_xml` and `call_rest` with a result mapping bind one object. `result_list: true`
+binds the list of every object the mapping reads.
+
 A `list_range` list operation takes `limit:` and `offset:` expressions. An
 aggregate takes `expression:` to compute a value per object instead of reading
 `attribute:`; a `reduce` also takes `initial:` and the type it `returns:`:
@@ -95,6 +98,10 @@ The generated model has one activity behind a merge, as Studio Pro draws it.
 Writing the activity once per path would declare its variable twice, which Mendix
 refuses. `continue_at` needs a label declared in the same flow and a preceding
 step or branch on its own path.
+
+An `annotation_flow` cannot name a merge, because Ruby declares none. The export
+links such a note to the step after the merge. The original link stays as long as
+the activities of the flow are not edited.
 
 Services register their completed methods with `flow :microflow, main: :main_line`
 (also `:nanoflow` and `:rule`). The Mendix export uses
