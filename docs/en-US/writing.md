@@ -390,7 +390,23 @@ Use `pluggable_widget` for another MPK by widget id and property map. Imported
 widgets that MXRB does not recognize are emitted as `native_widget` with an
 editable `deep_structure`, so export/generate preserves every native property.
 
-Every imported page also exports its complete page internals as a structured
+Pages imported from Mendix 10 and 11 are exported as one typed `form` block. It
+holds every property of the page, including pluggable widgets and their data
+sources, so a rebuild from the Ruby alone keeps them:
+
+```ruby
+page :Edit_Order do
+  form do
+    popup_width 640
+    # layout call, widgets, title and the other page properties
+  end
+end
+```
+
+A page the typed form cannot represent keeps the concise methods on Mendix 10.
+Earlier Mendix versions keep the form described next.
+
+An imported page can also carry its complete page internals as a structured
 Ruby hash:
 
 ```ruby

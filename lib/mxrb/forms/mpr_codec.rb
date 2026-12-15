@@ -606,8 +606,14 @@ module Mxrb
         encode_one(property, value, path:)
       end
 
+      # Mendix 10 still stores the page of a specialization under its former name.
       def storage_type_name(node)
-        StorageNaming.storage_type_name(node.schema_type.name)
+        name = StorageNaming.storage_type_name(node.schema_type.name)
+        name == 'PageForSpecialization' && legacy_page_names? ? 'FormForSpecialization' : name
+      end
+
+      def legacy_page_names?
+        @mendix_version && @mendix_version.to_s.split('.').first.to_i < 11
       end
 
       def storage_property_name(property)

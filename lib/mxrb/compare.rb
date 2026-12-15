@@ -291,9 +291,9 @@ module Mxrb
       end
 
       # Generators wrote some fields in a way Studio Pro does not, and a rebuild writes
-      # them Studio Pro's way: a class also stored next to the appearance that holds it, a
-      # sort item's direction under its enumeration name, a page without the autofocus the
-      # schema defaults, and a default collection marker.
+      # them Studio Pro's way: a class or an empty style also stored next to the appearance
+      # that holds it, a sort item's direction under its enumeration name, a page without the
+      # autofocus the schema defaults, and a default collection marker.
       def canonical_fields(value)
         fields = with_sort_order(value.except(*class_copy(value), *default_autofocus(value)))
         fields.to_h { |key, entry| [key, studio_marker(value['$Type'], key, entry)] }
@@ -301,7 +301,9 @@ module Mxrb
 
       def class_copy(value)
         appearance = value['Appearance']
-        appearance.is_a?(Hash) && value['Class'] == appearance['Class'] ? ['Class'] : []
+        return [] unless appearance.is_a?(Hash)
+
+        %w[Class Style].select { value[_1] == '' } | (value['Class'] == appearance['Class'] ? ['Class'] : [])
       end
 
       def default_autofocus(value)

@@ -84,12 +84,19 @@ RSpec.describe 'Studio synchronization generation reuse' do
   def page_file(name) = File.join(ruby, 'modules/App/presentation/pages', "#{name.downcase}.rb")
   def entity_file = File.join(ruby, 'modules/App/domain/entities/product.rb')
 
+  def retitle_list
+    source = File.read(page_file('List'))
+    edited = source.sub('Translation.new("en_US", "List")', 'Translation.new("en_US", "Products")')
+    expect(edited).not_to eq(source)
+    File.write(page_file('List'), edited)
+  end
+
   it 'keeps the pages and native documents whose definitions did not change, as a full generation writes them' do
     earlier, all = generate_here('earlier')
     expect(all).to eq(%w[Home List native])
     expect(opened(earlier, readonly: true, &:generation_digests)).to include('context', 'modules')
 
-    File.write(page_file('List'), File.read(page_file('List')).sub('title "List"', 'title "Products"'))
+    retitle_list
     reused, written = generate_here('reused', reuse: earlier)
     expect(written).to eq(%w[List])
     full = generate('full')
@@ -114,7 +121,7 @@ RSpec.describe 'Studio synchronization generation reuse' do
     Mxrb.open(model, readonly: false) { _1.mpr.migrate_storage_format!(:v2) }
     earlier, = generate_here('earlier')
     expect(File).to be_directory(File.join(File.dirname(earlier), 'mprcontents'))
-    File.write(page_file('List'), File.read(page_file('List')).sub('title "List"', 'title "Products"'))
+    retitle_list
     reused, written = generate_here('reused', reuse: earlier)
     expect(written).to eq(%w[List])
     expect(fingerprints(reused)).to eq(fingerprints(generate('full')))

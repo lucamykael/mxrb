@@ -97,15 +97,35 @@ RSpec.describe 'round-trip demand regressions' do
       flow_source = Dir[File.join(exported, 'modules', 'Core', '**', '*.rb')]
                     .map { File.read(_1) }.find { _1.include?('microflow :LoadCurrentAccount') }
 
-      expect(page_source).to include(
-        'data_source microflow: "Core.LoadCurrentAccount"'
-      )
+      expect(page_source).to include('data_source(:microflow_source) do', 'microflow "Core.LoadCurrentAccount"')
       expect(flow_source).to include(
         'microflow :LoadCurrentAccount, public: true'
       )
 
       rebuild_export(exported, rebuilt)
       expect(Mxrb.validate(rebuilt)).to be_valid
+    end
+  end
+
+  it 'keeps a data view fed by a microflow in the page DSL before Mendix 10' do
+    Dir.mktmpdir do |dir|
+      original = File.join(dir, 'app.mpr')
+      exported = File.join(dir, 'ruby')
+      rebuilt = File.join(dir, 'rebuilt.mpr')
+      Mxrb.define(original) do
+        mendix_version '9.6.1'
+        self.module(:App) do
+          entity(:Item) { string :Name }
+          microflow(:LoadItem)
+          page(:Detail) { data_view(:itemView, from: microflow_source(:LoadItem)) { text :caption, caption: 'Item' } }
+        end
+      end
+
+      Mxrb::Exporter.new(original, exported).export!
+      page = File.read(Dir[File.join(exported, 'modules', 'App', '**', 'detail.rb')].fetch(0))
+      expect(page).to include('microflow_source(').and(satisfy { !_1.include?('pass:') })
+      rebuild_export(exported, rebuilt)
+      expect(Mxrb.compare(original, rebuilt)).to be_identical
     end
   end
 

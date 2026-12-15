@@ -234,6 +234,24 @@ propriedades. Widgets importados ainda desconhecidos são preservados como
 `native_widget` e `deep_structure`, sem perder configuração no ciclo
 export/generate. Toda página importada também expõe `deep_structure({...})`.
 Menus combinam DSL curta e estrutura profunda.
+
+Páginas importadas do Mendix 10 e 11 são exportadas em um único bloco tipado
+`form`. Ele guarda todas as propriedades da página, inclusive widgets plugáveis
+e suas fontes de dados, e por isso uma reconstrução feita só a partir do Ruby as
+mantém:
+
+```ruby
+page :Edit_Order do
+  form do
+    popup_width 640
+    # layout, widgets, título e as demais propriedades da página
+  end
+end
+```
+
+No Mendix 10, uma página que o formato tipado não consegue representar continua
+com os métodos concisos. Versões anteriores do Mendix mantêm o formato acima.
+
 Project roles, module roles e `allowed_roles` são editáveis em Ruby.
 
 ## MPR v2
