@@ -11,6 +11,8 @@ require 'sqlite3'
 require 'time'
 require_relative 'model/navigation'
 require_relative 'writer/access_edit'
+require_relative 'writer/flow_alignment'
+require_relative 'writer/flow_placement'
 require_relative 'writer/page_header'
 require_relative 'writer/page_overlay'
 require_relative 'writer/removals'
@@ -4482,33 +4484,16 @@ module Mxrb
         generated_objects.insert([index, generated_objects.size].min, object)
       end
 
-      original_editable = ordered_flow_objects(
-        all_flow_objects(original_objects), original_flows
-      ).reject { flow_auxiliary_object?(_1) }
-      generated_editable = ordered_flow_objects(
-        all_flow_objects(generated_objects), generated_flows
-      ).reject { flow_auxiliary_object?(_1) }
-      original_cursor = 0
-      generated_editable.each do |generated_object|
-        candidates = original_cursor...original_editable.size
-        generated_id = IO::BsonCodec.extract_id(generated_object['$ID'])
-        match_index = candidates.find do |index|
-          IO::BsonCodec.extract_id(original_editable[index]['$ID']) == generated_id
-        end || candidates.find do |index|
-          flow_object_signature(original_editable[index]) ==
-            flow_object_signature(generated_object)
-        end
-        next unless match_index
-
-        original_object = original_editable[match_index]
-        original_cursor = match_index + 1
-        generated_id = generated_object['$ID']
-        id_mapping[generated_id] = original_object['$ID']
+      pairs = FlowAlignment.new(generated_objects, original_objects, generated_flows, original_flows).pairs
+      pairs.each do |pair|
+        id_mapping[pair.generated['$ID']] = pair.original['$ID']
         preserve_flow_object_metadata(
-          generated_object, original_object, options_declared: target['__mxrb_activity_options_declared'] == true
+          pair.generated, pair.original,
+          options_declared: target['__mxrb_activity_options_declared'] == true, moved: pair.moved
         )
       end
 
+      drop_idle_merges!(generated_objects, generated_flows, pairs.map(&:generated))
       generated_flows.each do |flow|
         flow['OriginPointer'] = id_mapping.fetch(flow['OriginPointer'], flow['OriginPointer'])
         flow['DestinationPointer'] = id_mapping.fetch(
@@ -4519,6 +4504,10 @@ module Mxrb
       generated_flows.map! do |flow|
         original_edges.fetch(flow_edge_signature(flow), flow)
       end
+      settled = Set.new.compare_by_identity.merge(pairs.reject(&:moved).map(&:generated))
+      fresh = all_flow_objects(generated_objects).reject { settled.include?(_1) || flow_auxiliary_object?(_1) }
+      new_flows = generated_flows.reject { original_edges.key?(flow_edge_signature(_1)) }
+      FlowPlacement.new(generated_objects, generated_flows, fresh, new_flows).apply!
       unless annotation_flows_declared
         annotation_flows = original_flows.select do |flow|
           flow['$Type'] == 'Microflows$AnnotationFlow'
@@ -4540,6 +4529,26 @@ module Mxrb
       target['ObjectCollection'] = generated_collection
       target['Flows'] = IO::BsonCodec.build_array(generated_flows)
       target
+    end
+
+    # A new merge that a single path reaches joins nothing: the path goes straight on.
+    def drop_idle_merges!(objects, flows, kept)
+      objects.select { _1.key?('ObjectCollection') }.each do |loop_step|
+        steps = array_items(loop_step['ObjectCollection']['Objects'])
+        drop_idle_merges!(steps, flows, kept)
+        loop_step['ObjectCollection']['Objects'] = IO::BsonCodec.build_array(steps)
+      end
+      merges = objects.select { _1['$Type'] == 'Microflows$ExclusiveMerge' }
+      merges.reject { |merge| kept.any? { _1.equal?(merge) } }.each do |merge|
+        arriving, leaving = %w[DestinationPointer OriginPointer].map do |pointer|
+          flows.select { _1[pointer] == merge['$ID'] }
+        end
+        next unless arriving.one? && leaving.one?
+
+        arriving.first['DestinationPointer'] = leaving.first['DestinationPointer']
+        flows.delete(leaving.first)
+        objects.delete(merge)
+      end
     end
 
     def preserve_flow_storage_order(current, previous)
@@ -4648,12 +4657,13 @@ module Mxrb
       options_declared && HANDLED_ERROR_TYPES.include?(original) ? declared : original
     end
 
-    def preserve_flow_object_metadata(generated, original, options_declared: false)
+    def preserve_flow_object_metadata(generated, original, options_declared: false, moved: false)
       original_id = original['$ID']
       presentation_keys = %w[
         RelativeMiddlePoint Size Caption AutoGenerateCaption BackgroundColor
         Documentation ErrorHandlingType
       ]
+      presentation_keys.delete('RelativeMiddlePoint') if moved
       presentation_keys << 'Disabled' unless generated['Disabled'] == true || options_declared
       if generated['Action'].is_a?(Hash) && original['Action'].is_a?(Hash) &&
          generated['Action']['$Type'] == original['Action']['$Type']
@@ -4705,27 +4715,6 @@ module Mxrb
       end
     end
 
-    def ordered_flow_objects(objects, flows)
-      flows = flows.reject { _1['$Type'] == 'Microflows$AnnotationFlow' }
-      by_id = objects.to_h { [_1['$ID'], _1] }
-      incoming = flows.group_by { _1['DestinationPointer'] }
-      outgoing = flows.group_by { _1['OriginPointer'] }
-      roots = objects.select { _1['$Type'] == 'Microflows$StartEvent' }
-      roots += objects.reject { incoming.key?(_1['$ID']) || roots.include?(_1) }
-      result = []
-      queue = roots
-      until queue.empty?
-        object = queue.shift
-        next unless object && !result.include?(object)
-
-        result << object
-        Array(outgoing[object['$ID']]).each do |flow|
-          queue << by_id[flow['DestinationPointer']]
-        end
-      end
-      result + (objects - result)
-    end
-
     def validate_flow_endpoints!(objects, flows)
       object_ids = all_flow_objects(objects).map { _1['$ID'] }
       dangling = flows.find do |flow|
@@ -4740,10 +4729,6 @@ module Mxrb
 
     def flow_auxiliary_object?(object)
       %w[Microflows$Annotation Microflows$MicroflowParameter].include?(object['$Type'])
-    end
-
-    def flow_object_signature(object)
-      [object['$Type'], object.dig('Action', '$Type')]
     end
 
     def flow_edge_signature(flow)
