@@ -3586,6 +3586,7 @@ module Mxrb
           previous_type.is_a?(Hash) && generated_type.is_a?(Hash)
         merged
       when 'Microflows$Microflow', 'Microflows$Nanoflow', 'Microflows$Rule'
+        existing = without_removed_parameters(existing, generated)
         preserve_keys(merged, existing, %w[
                         MicroflowParameterCollection UseListParameterByReference
                       ])
@@ -3599,7 +3600,7 @@ module Mxrb
           ].each do |key|
             merged.delete(key) unless existing.key?(key)
           end
-          apply_declared_parameter_fields(merged, generated)
+          apply_declared_parameters(merged, generated)
         elsif generated['__mxrb_body_declared']
           preserve_keys(merged, existing, %w[MicroflowReturnType]) unless
             generated['__mxrb_return_type_declared']
@@ -3615,6 +3616,7 @@ module Mxrb
           preserve_keys(merged, existing, %w[ObjectCollection Flows ReturnVariableName])
           preserve_keys(merged, existing, %w[MicroflowReturnType]) unless
             generated['__mxrb_return_type_declared']
+          apply_declared_parameters(merged, generated)
         end
         preserve_flow_metadata(merged, existing, generated)
         preserve_allowed_roles(merged, existing, generated)
@@ -4476,17 +4478,56 @@ module Mxrb
       ids.tally.select { |_id, count| count > 1 }.keys
     end
 
-    # A flow whose activities did not change keeps its original body; the options
-    # its Ruby declares for a parameter still apply to it.
-    def apply_declared_parameter_fields(merged, generated)
-      declared = flow_parameters_by_name(generated).to_h do |name, parameter|
-        undeclared = undeclared_flow_parameter_fields(generated, name)
-        [name, parameter.slice(*(FLOW_PARAMETER_FIELDS.values - undeclared))]
-      end
-      return if declared.values.all?(&:empty?)
+    def without_removed_parameters(flow, generated)
+      names = Array(generated['__mxrb_parameters_removed'])
+      removed = flow_parameters_by_name(flow).slice(*names).values.map { _1['$ID'] }
+      return flow if removed.empty?
 
-      merged['ObjectCollection'] = deep_copy(merged['ObjectCollection'])
-      flow_parameters_by_name(merged).each { |name, parameter| parameter.merge!(declared.fetch(name, {})) }
+      flow = deep_copy(flow)
+      collection = flow.fetch('ObjectCollection')
+      collection['Objects'] = IO::BsonCodec.build_array(
+        array_items(collection['Objects']).reject { removed.include?(_1['$ID']) }
+      )
+      [flow, collection].select { _1.key?('Flows') }.each do |holder|
+        holder['Flows'] = IO::BsonCodec.build_array(
+          array_items(holder['Flows']).reject { removed.intersect?(_1.values_at('OriginPointer', 'DestinationPointer')) }
+        )
+      end
+      flow
+    end
+
+    # A flow whose activities did not change keeps its original body; what its
+    # Ruby declares about the parameters still applies to it.
+    def apply_declared_parameters(merged, generated)
+      declared = flow_parameters_by_name(generated)
+      return if declared.empty?
+
+      collection = merged['ObjectCollection'] = deep_copy(merged['ObjectCollection'])
+      existing = flow_parameters_by_name(merged)
+      existing.slice(*declared.keys).each do |name, parameter|
+        fields = FLOW_PARAMETER_FIELDS.values - undeclared_flow_parameter_fields(generated, name)
+        parameter.merge!(declared.fetch(name).slice(*fields))
+        type = declared.dig(name, 'VariableType')
+        parameter['VariableType'] = type.merge(parameter['VariableType'].slice('$ID')) if
+          flow_type_changed?(type, parameter['VariableType'])
+      end
+      added = declared.except(*existing.keys).values
+      return if added.empty?
+
+      collection['Objects'] = IO::BsonCodec.build_array(array_items(collection['Objects']) + added)
+    end
+
+    # A stored type that Ruby has no word for reads back as another one. Only a
+    # type that differs from that reading was edited.
+    def flow_type_changed?(generated, existing)
+      return false unless existing.is_a?(Hash)
+
+      kind = existing.fetch('$Type').delete_prefix('DataTypes$').delete_suffix('Type')
+      fields = %w[$Type Entity Enumeration]
+      return generated.slice(*fields) != existing.slice(*fields) if %w[Object List Enumeration].include?(kind)
+
+      reading = microflow_data_type_doc(kind.gsub(/(?<=[a-z])(?=[A-Z])/, '_').downcase, '')
+      generated['$Type'] != reading['$Type'] || !generated['Entity'].to_s.end_with?(reading['Entity'].to_s)
     end
 
     def undeclared_flow_parameter_fields(flow, name)
@@ -6954,6 +6995,7 @@ module Mxrb
         '__mxrb_body_declared' => body_declared,
         '__mxrb_annotations_declared' => annotations_declared,
         '__mxrb_parameters_undeclared' => undeclared_parameter_fields(flow[:parameters]),
+        '__mxrb_parameters_removed' => flow[:removed_parameters],
         '__mxrb_annotation_flows_declared' => annotation_flows_declared,
         '__mxrb_return_type_declared' => !flow[:return_type].nil?,
         '__mxrb_return_variable_declared' => !flow[:return_variable_name].nil?,
@@ -7961,15 +8003,19 @@ module Mxrb
           'Bind' => true,
           'ImportMappingCall' => import_mapping_call_doc(activity),
           'ResultVariableName' => activity[:output].to_s,
-          'VariableType' => {
-            '$ID' => SecureRandom.uuid,
-            '$Type' => 'DataTypes$ObjectType',
-            'Entity' => activity[:result_entity].to_s
-          }
+          'VariableType' => mapping_result_type_doc(activity)
         },
         'IsValidationRequired' => activity[:validate] == true,
         'XmlDocumentVariableName' => activity[:variable].to_s,
         'ErrorHandlingType' => mendix_enum(activity[:error])
+      }
+    end
+
+    def mapping_result_type_doc(activity)
+      {
+        '$ID' => SecureRandom.uuid,
+        '$Type' => activity[:result_list] ? 'DataTypes$ListType' : 'DataTypes$ObjectType',
+        'Entity' => activity[:result_entity].to_s
       }
     end
 
@@ -8228,11 +8274,7 @@ module Mxrb
           'ReturnValueMapping' => activity[:result_mapping].to_s
         },
         'ResultVariableName' => activity[:variable].to_s,
-        'VariableType' => {
-          '$ID' => SecureRandom.uuid,
-          '$Type' => 'DataTypes$ObjectType',
-          'Entity' => activity[:result_entity].to_s
-        }
+        'VariableType' => mapping_result_type_doc(activity)
       }
     end
 

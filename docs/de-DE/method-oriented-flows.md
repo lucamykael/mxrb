@@ -59,6 +59,13 @@ parameter :FromView, type: :boolean, required: false, default_value: 'false',
 
 Eine weggelassene Option behält den Wert des ursprünglichen Projekts.
 
+Einen Parameter hinzuzufügen, seinen Typ zu ändern und seine Zeile zu löschen wirkt
+sich auch dann aus, wenn die Aktivitäten des Flows gleich bleiben. Eine Definition
+ohne Exportmetadaten fügt nur hinzu und ändert: Nicht genannte Parameter bleiben.
+
+`import_xml` und `call_rest` mit einem Ergebnis-Mapping binden ein Objekt.
+`result_list: true` bindet die Liste aller Objekte, die das Mapping liest.
+
 Eine Listenoperation `list_range` nimmt die Ausdrücke `limit:` und `offset:`. Eine
 Aggregation nimmt `expression:`, um pro Objekt einen Wert zu berechnen, statt
 `attribute:` zu lesen; ein `reduce` nimmt zusätzlich `initial:` und den Typ, den es
