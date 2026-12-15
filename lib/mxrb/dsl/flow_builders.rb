@@ -137,7 +137,8 @@ module Mxrb
         current_fingerprint = self.class.body_digest(@body, @return_expression)
         {
           name: @name, runtime: @runtime, kind: @kind, public: @public,
-          parameters: @parameters, return_type: @return_type, documentation: @doc,
+          parameters: @parameters, removed_parameters: removed_parameters,
+          return_type: @return_type, documentation: @doc,
           calls: @calls, repositories: @repositories, allowed_roles: @allowed_roles,
           body: @body, return_variable_name: @return_variable_name,
           return_expression: @return_expression, return_node_ref: @return_node_ref,
@@ -152,6 +153,13 @@ module Mxrb
       end
 
       private
+
+      # Parameters the export wrote that the Ruby no longer declares. A flow
+      # without export metadata removes nothing.
+      def removed_parameters
+        exported = Array(@metadata['parameters']).reject { _1['type_id'].to_s.empty? }
+        exported.map { _1['name'].to_s } - @parameters.map { _1.fetch(:name) }
+      end
 
       def body_contains_annotation?(activities)
         Array(activities).any? do |activity|
