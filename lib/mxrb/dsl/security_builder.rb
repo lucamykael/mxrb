@@ -196,19 +196,49 @@ module Mxrb
 
       private
 
+      PROJECT_ACCESS_RULE_OPTIONS = %i[
+        id documentation create delete read write default_rights members xpath xpath_caption
+      ].freeze
+      private_constant :PROJECT_ACCESS_RULE_OPTIONS
+
       def project_access_rule(roles, options)
         values = options.transform_keys(&:to_sym)
+        unknown = values.keys - PROJECT_ACCESS_RULE_OPTIONS
+        raise ArgumentError, "unknown access rule option: #{unknown.join(', ')}" unless unknown.empty?
+
         {
           id: values[:id]&.to_s,
           documentation: values.fetch(:documentation, '').to_s,
           roles: roles.map(&:to_s),
           create: values.fetch(:create, false) == true,
           delete: values.fetch(:delete, false) == true,
-          default_rights: values.fetch(:default_rights, :None).to_s,
-          members: Array(values[:members]).map { _1.to_h.transform_keys(&:to_sym) },
+          **project_access_rights(values),
           xpath: values.fetch(:xpath, '').to_s,
           xpath_caption: values[:xpath_caption]&.to_s
         }
+      end
+
+      # `read:` and `write:` stand for the exact rights unless those are given too.
+      def project_access_rights(values)
+        read, write = values.values_at(:read, :write)
+        unless values.key?(:members) || values.key?(:default_rights)
+          return { default_rights: project_default_rights(read, write), members: project_access_members(read, write) }
+        end
+
+        { read:, write:, default_rights: values.fetch(:default_rights, :None).to_s,
+          members: Array(values[:members]).map { _1.to_h.transform_keys(&:to_sym) } }
+      end
+
+      def project_default_rights(read, write)
+        return 'ReadWrite' if write == :all
+
+        read == :all ? 'ReadOnly' : 'None'
+      end
+
+      def project_access_members(read, write)
+        rights = [[read, 'ReadOnly'], [write, 'ReadWrite']].select { _1.first.is_a?(Array) }
+        rights.flat_map { |names, right| names.map { [_1.to_s, right] } }
+              .to_h.map { |name, right| { name:, rights: right } }
       end
     end
   end

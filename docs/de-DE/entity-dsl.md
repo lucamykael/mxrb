@@ -61,5 +61,14 @@ Das erste Argument ist das qualifizierte Ziel. `type:` akzeptiert `:Reference`
 `delete:`, `read:`, `write:` und `xpath:`. Lesen und Schreiben verwenden
 `:all`, `:none` oder eine Attributliste.
 
+Eine exportierte Regel nennt ihre genauen Rechte auch in `default_rights:` und
+`members:`. Beide Formen lassen sich bearbeiten: Ein geändertes `read:` oder
+`write:` wird auf die Mitglieder angewendet und behält deren Identität, ein
+geändertes `members:` gilt, wie es ist. Widersprechen sich beide nach der
+Änderung, bricht die Generierung mit einer Meldung ab. Ein neues Attribut oder
+eine neue Assoziation kommt mit dem Standardrecht in jede Regel, ein entferntes
+Mitglied verlässt sie; Schreibrechte auf ein berechnetes Attribut oder ein
+`autonumber` erhält niemand.
+
 Weitere CLI-Hilfe liefert `mxrb entity --help`; das Ergebnis wird mit
 `mxrb generate project.rb` und `mxrb validate App.mpr` geprüft.

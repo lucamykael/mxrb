@@ -143,8 +143,9 @@ parameter :FromView, type: :boolean, required: false, default_value: 'false',
 Uma opção omitida mantém o que o projeto original guarda.
 
 Adicionar um parâmetro, mudar o tipo dele e apagar a linha dele têm efeito, mesmo
-quando as atividades do fluxo continuam iguais. Uma definição escrita sem os
-metadados da exportação só adiciona e altera: o parâmetro não citado é mantido.
+quando as atividades do fluxo continuam iguais. Alterar o `return_type` também; sem
+a linha dele, o fluxo não retorna nada. Uma definição escrita sem os metadados da
+exportação só adiciona e altera: o parâmetro não citado é mantido.
 
 `import_xml` e `call_rest` com mapping de resultado guardam um objeto. Com
 `result_list: true`, guardam a lista de todos os objetos lidos pelo mapping.

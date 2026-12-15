@@ -138,7 +138,7 @@ module Mxrb
         {
           name: @name, runtime: @runtime, kind: @kind, public: @public,
           parameters: @parameters, removed_parameters: removed_parameters,
-          return_type: @return_type, documentation: @doc,
+          return_type: declared_return_type, documentation: @doc,
           calls: @calls, repositories: @repositories, allowed_roles: @allowed_roles,
           body: @body, return_variable_name: @return_variable_name,
           return_expression: @return_expression, return_node_ref: @return_node_ref,
@@ -154,6 +154,11 @@ module Mxrb
       end
 
       private
+
+      # The export writes every return type, so a missing one was taken out.
+      def declared_return_type
+        @return_type || ('Void' unless @metadata['return_type_id'].to_s.empty?)
+      end
 
       # Parameters the export wrote that the Ruby no longer declares. A flow
       # without export metadata removes nothing.

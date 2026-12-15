@@ -10,6 +10,7 @@ require 'securerandom'
 require 'sqlite3'
 require 'time'
 require_relative 'model/navigation'
+require_relative 'writer/access_edit'
 require_relative 'writer/page_overlay'
 require_relative 'writer/data_sources'
 require_relative 'forms/mpr_codec'
@@ -73,6 +74,7 @@ module Mxrb
       mpr = nil
       validate_native_output_filename!
       native_units = prepared_native_units
+      @exported_access_rules = AccessEdit.exported_rules(native_units)
       asset_manifest = project_asset_manifest
       total = 4 + native_units.count { _1['containment'] != 'Modules' } +
               @definition.fetch(:modules).size + Array(asset_manifest&.fetch('files', [])).size
@@ -3182,10 +3184,11 @@ module Mxrb
         [entity['name'] || entity['Name'], entity]
       end
       access_associations = association_access_by_entity(mod)
+      module_associations = mod.fetch(:entities).flat_map { |entity| entity.fetch(:associations, []).map { _1[:name] } }
       entities = mod.fetch(:entities).map.with_index do |entity, index|
         entity_doc(
           entity, mod.fetch(:name), existing_entities[entity.fetch(:name)], index,
-          access_associations: access_associations.fetch(entity.fetch(:name), [])
+          access_associations: access_associations.fetch(entity.fetch(:name), []), module_associations:
         )
       end
       entity_ids = entities.to_h do |entity|
@@ -3603,6 +3606,7 @@ module Mxrb
             merged.delete(key) unless existing.key?(key)
           end
           apply_declared_parameters(merged, generated)
+          apply_declared_return_type(merged, generated)
         elsif generated['__mxrb_body_declared']
           preserve_keys(merged, existing, %w[MicroflowReturnType]) unless
             generated['__mxrb_return_type_declared']
@@ -4521,6 +4525,14 @@ module Mxrb
       collection['Objects'] = IO::BsonCodec.build_array(array_items(collection['Objects']) + added)
     end
 
+    def apply_declared_return_type(merged, generated)
+      return unless generated['__mxrb_return_type_declared']
+
+      type = generated['MicroflowReturnType']
+      stored = merged['MicroflowReturnType']
+      merged['MicroflowReturnType'] = type.merge(stored.slice('$ID')) if flow_type_changed?(type, stored)
+    end
+
     # A stored type that Ruby has no word for reads back as another one. Only a
     # type that differs from that reading was edited.
     def flow_type_changed?(generated, existing)
@@ -4717,7 +4729,7 @@ module Mxrb
       ).tap { _1.delete('SortIndex') }
     end
 
-    def entity_doc(entity, module_name, previous, index, access_associations: [])
+    def entity_doc(entity, module_name, previous, index, access_associations: [], module_associations: [])
       id = previous&.dig('$ID') || SecureRandom.uuid
       attrs_key = native_key(previous, 'attributes', 'Attributes')
       rules_key = native_key(previous, 'accessRules', 'AccessRules')
@@ -4743,7 +4755,8 @@ module Mxrb
                            access_rule_doc(
                              rule, module_name, entity.fetch(:name),
                              attributes: entity.fetch(:attributes).map { _1.fetch(:name) },
-                             associations: access_associations
+                             associations: access_associations, module_associations:,
+                             read_only: read_only_attributes(entity)
                            )
                          end
                        )
@@ -5035,7 +5048,10 @@ module Mxrb
       BSON::Binary.new(IO::BsonCodec.uuid_to_blob(value), :generic)
     end
 
-    def access_rule_doc(rule, module_name, entity_name, attributes: [], associations: [])
+    def access_rule_doc(rule, module_name, entity_name, attributes: [], associations: [], module_associations: [],
+                        read_only: [])
+      rule = resolve_access_edit(rule, "#{module_name}.#{entity_name}",
+                                 attributes:, associations:, module_associations:, read_only:)
       read = rule.fetch(:read, :none)
       write = rule.fetch(:write, :none)
       default_rights = rule[:default_rights] || access_default_rights(read, write)
@@ -5043,7 +5059,7 @@ module Mxrb
                   exact_access_member_docs(rule.fetch(:members), module_name, entity_name)
                 else
                   access_member_docs(
-                    read, write, module_name, entity_name, attributes:, associations:
+                    read, write, module_name, entity_name, attributes:, associations:, read_only:
                   )
                 end
       {
@@ -5060,6 +5076,11 @@ module Mxrb
         caption = rule[:xpath_caption]
         doc['XPathConstraintCaption'] = caption.to_s unless caption.nil?
       end
+    end
+
+    def resolve_access_edit(rule, owner, **members)
+      AccessEdit.new(rule, exported: (@exported_access_rules || {})[rule[:id].to_s],
+                           members: AccessMembers.new(owner:, **members)).resolve
     end
 
     def exact_access_member_docs(members, module_name, entity_name)
@@ -5088,7 +5109,12 @@ module Mxrb
       'None'
     end
 
-    def access_member_docs(read, write, module_name, entity_name, attributes: [], associations: [])
+    # Mendix numbers and calculates these itself and refuses write rights on them.
+    def read_only_attributes(entity)
+      entity.fetch(:attributes).select { _1[:type].to_s == 'autonumber' || _1[:calculated] }.map { _1.fetch(:name).to_s }
+    end
+
+    def access_member_docs(read, write, module_name, entity_name, attributes: [], associations: [], read_only: [])
       explicit_writes = write.is_a?(Array) ? write.map(&:to_s) : []
       explicit_reads  = read.is_a?(Array)  ? read.map(&:to_s)  : []
       all_members = (attributes + associations + explicit_reads + explicit_writes).map(&:to_s).uniq
@@ -5100,6 +5126,7 @@ module Mxrb
                  else
                    'None'
                  end
+        rights = 'ReadOnly' if rights == 'ReadWrite' && read_only.include?(member)
         association = associations.map(&:to_s).include?(member)
         {
           '$ID' => SecureRandom.uuid,
@@ -5638,6 +5665,7 @@ module Mxrb
       end
       return access_container(type) if declarations.empty? && current.empty?
 
+      declarations = declarations.map { resolve_access_edit(_1, "System.#{entity_name}") }
       ruby_project_access_container_doc(declarations, current, type, entity_name)
     end
 

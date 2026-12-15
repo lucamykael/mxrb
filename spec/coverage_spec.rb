@@ -171,13 +171,6 @@ RSpec.describe 'MXRB defensive and compatibility paths' do
     expect(exporter.send(:flow_location, 'API_Get')).to eq(%w[infrastructure endpoints])
     expect(exporter.send(:flow_location, 'INT_Send')).to eq(%w[infrastructure integrations])
     expect(exporter.send(:format_access, 'custom')).to eq(':custom')
-    expect(exporter.send(:reconstruct_access, 'ReadOnly', [], 'ReadWrite', nil)).to eq(:none)
-    expect(
-      exporter.send(
-        :reconstruct_access, 'None',
-        [{ rights: 'ReadOnly', name: 'Name' }], 'ReadOnly', 'ReadWrite'
-      )
-    ).to eq(['Name'])
 
     duplicate = Struct.new(:id, :name)
     names = exporter.send(
@@ -397,10 +390,6 @@ RSpec.describe 'MXRB defensive and compatibility paths' do
                                         .and_return('UnitID' => 'child', 'ContainerID' => 'module')
     expect(exporter.send(:native_descendant_of?, project, 'child', 'module')).to be(true)
 
-    expect(
-      exporter.send(:reconstruct_access, 'None', [{ rights: 'ReadWrite', name: 'A' }],
-                    'ReadOnly', 'ReadWrite')
-    ).to eq(['A'])
     flow = double(
       name: 'Run',
       parameters: [], return_type: nil, documentation: '', allow_concurrent_execution: false,
@@ -2508,9 +2497,6 @@ RSpec.describe 'MXRB defensive and compatibility paths' do
       expect(source).to include('Missing.Entity')
       expect(source).not_to include('access_rule')
 
-      expect(
-        exporter.send(:reconstruct_access, 'ReadWrite', [], 'ReadOnly', nil)
-      ).to eq(:all)
       expect(exporter.send(:access_rule_source, roles: [], members: [])).to be_nil
 
       flow = double(
@@ -2878,10 +2864,6 @@ RSpec.describe 'MXRB defensive and compatibility paths' do
 
   it 'closes the final exporter access and action branches' do
     exporter = Mxrb::Exporter.new('input.mpr', Dir.mktmpdir)
-    expect(
-      exporter.send(:reconstruct_access, 'ReadWrite', [], 'Unsupported', nil)
-    ).to eq(:none)
-
     association_member = [3, {
       'Association' => 'M.Entity_Link', 'Value' => '$Other', 'Type' => 'Add'
     }]

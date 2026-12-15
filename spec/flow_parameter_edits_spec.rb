@@ -3,7 +3,7 @@
 require 'spec_helper'
 require 'tmpdir'
 
-RSpec.describe 'Edits of the parameters of an exported flow' do # rubocop:disable Metrics/BlockLength
+RSpec.describe 'Edits of the parameters and return type of an exported flow' do # rubocop:disable Metrics/BlockLength
   around do |example|
     Dir.mktmpdir('mxrb-parameter-edits-') do |directory|
       @directory = directory
@@ -21,6 +21,7 @@ RSpec.describe 'Edits of the parameters of an exported flow' do # rubocop:disabl
           public_send(kind, :"Open_#{kind}") do
             parameter :Name, type: :string
             parameter :Orders, type: list_of('App.Order')
+            return_type :string
             create_variable :State, type: :string, value: "'a'"
           end
         end
@@ -62,9 +63,16 @@ RSpec.describe 'Edits of the parameters of an exported flow' do # rubocop:disabl
     end
   end
 
+  def stored_returns(path)
+    Mxrb.open(path) do |project|
+      mod = project.modules.find { _1.name == 'App' }
+      (mod.microflows + mod.nanoflows).map { _1.return_type_document.slice('$ID', '$Type', 'Entity') }
+    end
+  end
+
   let(:original) { { 'Name' => ['DataTypes$StringType'], 'Orders' => ['DataTypes$ListType', 'App.Order'] } }
 
-  [false, true].each do |activities|
+  [false, true].each do |activities| # rubocop:disable Metrics/BlockLength
     context activities ? 'with edited activities' : 'with unchanged activities' do
       before { edit_flows("'a'", "'b'") if activities }
 
@@ -85,6 +93,17 @@ RSpec.describe 'Edits of the parameters of an exported flow' do # rubocop:disabl
         edit_flows(/^\s*parameter :Name.*\n/, '')
         expect(stored(rebuild)).to eq([original.except('Name')] * 2)
       end
+
+      it 'changes and removes the return type' do
+        ids = stored_returns(model).map { _1.fetch('$ID') }
+        edit_flows('return_type(:string)', "return_type(list_of('App.Order'))")
+        expect(stored_returns(rebuild)).to match(
+          ids.map { include('$Type' => 'DataTypes$ListType', 'Entity' => 'App.Order') }
+        )
+
+        edit_flows(/^\s*return_type.*\n/, '')
+        expect(stored_returns(rebuild).map { _1.fetch('$Type') }).to eq(['DataTypes$VoidType'] * 2)
+      end
     end
   end
 
@@ -98,7 +117,7 @@ RSpec.describe 'Edits of the parameters of an exported flow' do # rubocop:disabl
     expect(stored(model).first).to eq(original.merge('Count' => ['DataTypes$IntegerType']))
   end
 
-  describe 'stored forms' do
+  describe 'stored forms' do # rubocop:disable Metrics/BlockLength
     let(:writer) { Mxrb::Writer.allocate }
     let(:codec) { Mxrb::IO::BsonCodec }
 
@@ -114,6 +133,13 @@ RSpec.describe 'Edits of the parameters of an exported flow' do # rubocop:disabl
       expect(codec.parse_array(kept.dig('ObjectCollection', 'Objects'))[:items].map { _1['$ID'] }).to eq(%w[n a])
       expect(codec.parse_array(kept['Flows'])[:items].map { _1['$ID'] }).to eq(%w[to-a])
       expect(codec.parse_array(flow['Flows'])[:items].size).to eq(2)
+    end
+
+    it 'keeps the return type of a flow whose Ruby does not mention it' do
+      stored = { 'MicroflowReturnType' => { '$Type' => 'DataTypes$StringType' } }
+      void = { 'MicroflowReturnType' => { '$Type' => 'DataTypes$VoidType' } }
+      writer.send(:apply_declared_return_type, stored, void)
+      expect(stored.dig('MicroflowReturnType', '$Type')).to eq('DataTypes$StringType')
     end
 
     it 'does not take the reading of a type Ruby has no word for as an edit' do

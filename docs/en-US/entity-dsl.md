@@ -61,5 +61,13 @@ Use `non_persistent!` for a non-persistable entity. Lifecycle hooks are
 `read:`, `write:`, and `xpath:`; read/write accept `:all`, `:none`, or an
 attribute list.
 
+An exported rule also lists its exact rights in `default_rights:` and
+`members:`. Edit either form: a changed `read:` or `write:` is applied to the
+members and keeps their identity, and a changed `members:` applies as it is.
+Changing both so that they disagree stops the generation with a message. An
+attribute or association you add enters every rule with its default rights, and
+one you remove leaves them; nobody gets write rights on a calculated attribute
+or an `autonumber`.
+
 Run `mxrb entity --help`, then validate generated output with
 `mxrb generate project.rb` and `mxrb validate App.mpr`.

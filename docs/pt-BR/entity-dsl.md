@@ -129,6 +129,15 @@ end
 
 Em `access_rule`, `read:` e `write:` aceitam `:all`, `:none` ou uma lista de
 atributos. Declare um ou mais papéis qualificados como primeiros argumentos.
+
+Uma regra exportada também lista os direitos exatos em `default_rights:` e
+`members:`. Edite qualquer uma das formas: um `read:` ou `write:` alterado é
+aplicado aos membros e mantém a identidade deles, e um `members:` alterado vale
+como está. Alterar os dois de modo que discordem interrompe a geração com uma
+mensagem. Um atributo ou associação que você acrescenta entra em todas as regras
+com o direito padrão de cada uma, e o que você remove sai delas; ninguém recebe
+direito de escrita em atributo calculado ou `autonumber`.
+
 `oql_view` liga a entidade ao `ViewEntitySourceDocument`; ao exportar um projeto
 existente, a consulta OQL aparece junto da entidade em `domain/oql_views`.
 

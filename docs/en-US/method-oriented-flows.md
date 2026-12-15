@@ -61,7 +61,8 @@ parameter :FromView, type: :boolean, required: false, default_value: 'false',
 An option left out keeps what the original project stores.
 
 Adding a parameter, changing its type and deleting its line all apply, even when
-the activities of the flow stay the same. A definition written without export
+the activities of the flow stay the same. So does changing `return_type`; deleting
+its line makes the flow return nothing. A definition written without export
 metadata only adds and changes parameters: one it does not mention is kept.
 
 `import_xml` and `call_rest` with a result mapping bind one object. `result_list: true`
