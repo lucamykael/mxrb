@@ -318,7 +318,8 @@ module Mxrb
         end
         start = objects.find { |o| o['$Type'] == 'Microflows$StartEvent' }
         if nested && !start
-          destinations = flows.to_h { [_1['DestinationPointer'], true] }
+          destinations = flows.select { _1['$Type'] == 'Microflows$SequenceFlow' }
+                              .to_h { [_1['DestinationPointer'], true] }
           start = objects.find { !destinations.key?(_1['$ID']) }
         end
         return [] unless start
@@ -431,17 +432,32 @@ module Mxrb
         endpoint_ids = annotation_flows.flat_map do |flow|
           [flow['OriginPointer'], flow['DestinationPointer']]
         end.uniq
+        node_references = {}
         endpoint_ids.to_h do |id|
-          object = by_id[id]
-          raise SerializationError, 'annotation flow references a missing object' unless object
+          raise SerializationError, 'annotation flow references a missing object' unless by_id.key?(id)
 
-          reference = references[id]
+          node_id = annotated_node_id(id, by_id, flows)
+          object = by_id.fetch(node_id)
+          reference = references[node_id]
           unless reference
             raise SerializationError,
                   "unsupported annotation flow endpoint #{object['$Type']}"
           end
+          node_references[node_id] = reference
           [id, reference]
+        end.merge(node_references)
+      end
+
+      # Ruby declares no merge: a note on one is attached to the node it leads to.
+      def annotated_node_id(id, by_id, flows)
+        visited = {}
+        cursor = id
+        while by_id.dig(cursor, '$Type') == 'Microflows$ExclusiveMerge' && !visited[cursor]
+          visited[cursor] = true
+          cursor = flows.find { _1['$Type'] == 'Microflows$SequenceFlow' && _1['OriginPointer'] == cursor }
+                        &.fetch('DestinationPointer')
         end
+        by_id.key?(cursor) ? cursor : id
       end
 
       def nested_flow_objects(objects)

@@ -88,6 +88,10 @@ Writing the activity once per path would declare its variable twice, which Mendi
 refuses. `continue_at` needs a label declared in the same flow and a preceding
 step or branch on its own path.
 
+An `annotation_flow` cannot name a merge, because Ruby declares none. The export
+links such a note to the step after the merge. The original link stays as long as
+the activities of the flow are not edited.
+
 Services register their completed methods with `flow :microflow, main: :main_line`
 (also `:nanoflow` and `:rule`). The Mendix export uses
 `microflow :Name, plan: Class.new(Mxrb::Dsl::FlowProgram) { ... }`, keeping each

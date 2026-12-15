@@ -172,6 +172,10 @@ Escrever a atividade uma vez por caminho declararia a variável dela duas vezes,
 que o Mendix recusa. `continue_at` exige uma marca declarada no mesmo fluxo e um
 passo ou ramo anterior no próprio caminho.
 
+Um `annotation_flow` não pode citar um merge, porque o Ruby não declara merges. A
+exportação liga essa anotação ao passo seguinte ao merge. A ligação original fica
+intacta enquanto as atividades do fluxo não forem editadas.
+
 ## Exportação e compatibilidade
 
 O modo Ruby exporta serviços como o exemplo acima. O modo Mendix usa a mesma API
