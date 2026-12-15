@@ -65,7 +65,8 @@ parameter :FromView, type: :boolean, required: false, default_value: 'false',
 Eine weggelassene Option behält den Wert des ursprünglichen Projekts.
 
 Einen Parameter hinzuzufügen, seinen Typ zu ändern und seine Zeile zu löschen wirkt
-sich auch dann aus, wenn die Aktivitäten des Flows gleich bleiben. Eine Definition
+sich auch dann aus, wenn die Aktivitäten des Flows gleich bleiben. Das gilt auch für `return_type`; ohne
+diese Zeile gibt der Flow nichts zurück. Eine Definition
 ohne Exportmetadaten fügt nur hinzu und ändert: Nicht genannte Parameter bleiben.
 
 `import_xml` und `call_rest` mit einem Ergebnis-Mapping binden ein Objekt.

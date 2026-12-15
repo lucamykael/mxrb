@@ -158,39 +158,19 @@ module Mxrb
         opts << "documentation: #{ruby(documentation)}" unless documentation.empty?
         opts << 'create: true' if rule[:create]
         opts << 'delete: true' if rule[:delete]
-        read_val = reconstruct_access(rule.fetch(:default_rights, 'None'), rule.fetch(:members, []), 'ReadOnly',
-                                      'ReadWrite')
-        write_val = reconstruct_access(rule.fetch(:default_rights, 'None'), rule.fetch(:members, []), 'ReadWrite', nil)
+        default_rights = rule.fetch(:default_rights, 'None')
+        members = rule.fetch(:members, [])
+        read_val = Model::AccessReading.axis(default_rights, members, 'ReadOnly', 'ReadWrite')
+        write_val = Model::AccessReading.axis(default_rights, members, 'ReadWrite', nil)
         opts << "read: #{format_access(read_val)}"   unless read_val  == :none
         opts << "write: #{format_access(write_val)}" unless write_val == :none
-        opts << "default_rights: #{ruby(rule.fetch(:default_rights, 'None'))}"
-        opts << "members: #{native_ruby(rule.fetch(:members, []))}"
+        opts << "default_rights: #{ruby(default_rights)}"
+        opts << "members: #{native_ruby(members)}"
         xpath = rule.fetch(:xpath, '')
         opts << "xpath: #{ruby(xpath)}" unless xpath.empty?
         xpath_caption = rule.fetch(:xpath_caption, nil)
         opts << "xpath_caption: #{ruby(xpath_caption)}" unless xpath_caption.nil?
         "  access_rule #{[roles, *opts].join(', ')}"
-      end
-
-      def reconstruct_access(default_rights, members, primary_rights, secondary_rights)
-        if default_rights == 'ReadWrite'
-          return :all if primary_rights == 'ReadWrite'
-          return :all if primary_rights == 'ReadOnly'
-        end
-        if default_rights == 'ReadOnly'
-          return :all if primary_rights == 'ReadOnly'
-
-          explicit = members.select { _1[:rights] == primary_rights }.map { _1[:name] }
-          return explicit unless explicit.empty?
-
-          return :none
-        end
-        # default_rights == "None"
-        explicit = members.select do |m|
-          m[:rights] == primary_rights ||
-            (secondary_rights && m[:rights] == secondary_rights)
-        end.map { _1[:name] }
-        explicit.empty? ? :none : explicit
       end
 
       def format_access(value)
