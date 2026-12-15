@@ -4393,7 +4393,7 @@ module Mxrb
         if generated_parameter
           preserve_flow_parameter_metadata(
             generated_parameter, object,
-            undeclared: target.fetch('__mxrb_parameters_undeclared').fetch(object['Name']),
+            undeclared: undeclared_flow_parameter_fields(target, object['Name']),
             duplicate_type_ids: duplicate_parameter_type_ids
           )
           next
@@ -4480,13 +4480,17 @@ module Mxrb
     # its Ruby declares for a parameter still apply to it.
     def apply_declared_parameter_fields(merged, generated)
       declared = flow_parameters_by_name(generated).to_h do |name, parameter|
-        undeclared = generated.fetch('__mxrb_parameters_undeclared').fetch(name)
+        undeclared = undeclared_flow_parameter_fields(generated, name)
         [name, parameter.slice(*(FLOW_PARAMETER_FIELDS.values - undeclared))]
       end
       return if declared.values.all?(&:empty?)
 
       merged['ObjectCollection'] = deep_copy(merged['ObjectCollection'])
       flow_parameters_by_name(merged).each { |name, parameter| parameter.merge!(declared.fetch(name, {})) }
+    end
+
+    def undeclared_flow_parameter_fields(flow, name)
+      flow.fetch('__mxrb_parameters_undeclared', {}).fetch(name, FLOW_PARAMETER_FIELDS.values)
     end
 
     def flow_parameters_by_name(flow)
