@@ -1,0 +1,333 @@
+{
+  "measurements": [
+    {
+      "run": "https://github.com/lucamykael/mxrb/actions/runs/49838007520",
+      "artifact": "pipeline-performance",
+      "runner": {
+        "ImageOS": "ubuntu24",
+        "ImageVersion": "20261129.29.1",
+        "RUNNER_OS": "Linux",
+        "RUNNER_ARCH": "X64",
+        "GITHUB_SHA": "cdd727352f9f6a562a0e623ec1d5dd16e99ee278",
+        "GITHUB_RUN_ID": "49838007520"
+      },
+      "reports": [
+        {
+          "schema_version": 1,
+          "fixture": "/home/runner/work/_temp/sudoku/Sudoku/Sudoku.mpr",
+          "ruby": "ruby 4.0.5 (2026-05-20 revision 64336ffd0e) +PRISM [x86_64-linux]",
+          "compatibility": {
+            "protocol": "mxrb-pipeline-v1",
+            "fixture": {
+              "name": "Sudoku.mpr",
+              "sha256": "18064ecb47c0804eb876370584105b663d689573534c6a93c58e139de448f68f"
+            },
+            "environment": {
+              "ruby_engine": "ruby",
+              "ruby_version": "4.0.5",
+              "platform": "x86_64-linux",
+              "cpu": "AMD EPYC 9V45 96-Core Processor",
+              "processors": 4
+            },
+            "assets_sha256": "1ac45a3bedefa19e2f04be009dff45f75040d28379e8298acd952a6fb8cac170",
+            "runs": 3
+          },
+          "samples": [
+            {
+              "measurements_seconds": {
+                "validate": 0.7455322129999971,
+                "semantic_index_cold": 0.9743723470000063,
+                "semantic_index_warm": 0.010406279999997992,
+                "semantic_index_readonly": 1.0767895620000019,
+                "export": 5.444106316000003,
+                "generate": 21.340399460999997,
+                "compare": 3.865965044999996
+              },
+              "total_seconds": 33.457571224,
+              "semantic_cache": {
+                "present": true,
+                "entries": 1,
+                "bytes": 424619,
+                "fingerprints": [
+                  "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093"
+                ],
+                "current_fingerprint": "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093",
+                "hit": true,
+                "speedup": 93.63,
+                "cleared": true
+              }
+            },
+            {
+              "measurements_seconds": {
+                "validate": 0.7582371430000023,
+                "semantic_index_cold": 0.9625278860000037,
+                "semantic_index_warm": 0.009488446999995404,
+                "semantic_index_readonly": 0.8771533860000034,
+                "export": 4.983548381999995,
+                "generate": 20.858333083999995,
+                "compare": 3.8143383029999995
+              },
+              "total_seconds": 32.263626630999994,
+              "semantic_cache": {
+                "present": true,
+                "entries": 1,
+                "bytes": 424619,
+                "fingerprints": [
+                  "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093"
+                ],
+                "current_fingerprint": "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093",
+                "hit": true,
+                "speedup": 101.44,
+                "cleared": true
+              }
+            },
+            {
+              "measurements_seconds": {
+                "validate": 0.802689970000003,
+                "semantic_index_cold": 1.0012992719999971,
+                "semantic_index_warm": 0.010719082000008484,
+                "semantic_index_readonly": 0.9870079180000033,
+                "export": 4.965936440999997,
+                "generate": 22.318150924999998,
+                "compare": 3.9428659369999934
+              },
+              "total_seconds": 34.028669545,
+              "semantic_cache": {
+                "present": true,
+                "entries": 1,
+                "bytes": 424619,
+                "fingerprints": [
+                  "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093"
+                ],
+                "current_fingerprint": "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093",
+                "hit": true,
+                "speedup": 93.41,
+                "cleared": true
+              }
+            }
+          ],
+          "measurements_seconds": {
+            "validate": 0.758237,
+            "semantic_index_cold": 0.974372,
+            "semantic_index_warm": 0.010406,
+            "semantic_index_readonly": 0.987008,
+            "export": 4.983548,
+            "generate": 21.340399,
+            "compare": 3.865965
+          },
+          "total_seconds": 33.457571
+        },
+        {
+          "schema_version": 1,
+          "fixture": "/home/runner/work/_temp/sudoku/Sudoku/Sudoku.mpr",
+          "ruby": "ruby 4.0.5 (2026-05-20 revision 64336ffd0e) +PRISM [x86_64-linux]",
+          "compatibility": {
+            "protocol": "mxrb-pipeline-v1",
+            "fixture": {
+              "name": "Sudoku.mpr",
+              "sha256": "18064ecb47c0804eb876370584105b663d689573534c6a93c58e139de448f68f"
+            },
+            "environment": {
+              "ruby_engine": "ruby",
+              "ruby_version": "4.0.5",
+              "platform": "x86_64-linux",
+              "cpu": "AMD EPYC 9V45 96-Core Processor",
+              "processors": 4
+            },
+            "assets_sha256": "1ac45a3bedefa19e2f04be009dff45f75040d28379e8298acd952a6fb8cac170",
+            "runs": 3
+          },
+          "samples": [
+            {
+              "measurements_seconds": {
+                "validate": 0.9544280439999966,
+                "semantic_index_cold": 0.9880634149999992,
+                "semantic_index_warm": 0.009776946999977554,
+                "semantic_index_readonly": 1.0292519209999966,
+                "export": 5.349172754000023,
+                "generate": 22.83614777599999,
+                "compare": 3.9024134590000017
+              },
+              "total_seconds": 35.069254315999984,
+              "semantic_cache": {
+                "present": true,
+                "entries": 1,
+                "bytes": 424619,
+                "fingerprints": [
+                  "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093"
+                ],
+                "current_fingerprint": "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093",
+                "hit": true,
+                "speedup": 101.06,
+                "cleared": true
+              }
+            },
+            {
+              "measurements_seconds": {
+                "validate": 0.7729028180000057,
+                "semantic_index_cold": 0.9605983490000085,
+                "semantic_index_warm": 0.011603130999986888,
+                "semantic_index_readonly": 0.9908267240000157,
+                "export": 4.9871701470000005,
+                "generate": 22.10389288099998,
+                "compare": 3.962517009999999
+              },
+              "total_seconds": 33.789511059999995,
+              "semantic_cache": {
+                "present": true,
+                "entries": 1,
+                "bytes": 424619,
+                "fingerprints": [
+                  "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093"
+                ],
+                "current_fingerprint": "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093",
+                "hit": true,
+                "speedup": 82.79,
+                "cleared": true
+              }
+            },
+            {
+              "measurements_seconds": {
+                "validate": 0.9668136810000192,
+                "semantic_index_cold": 1.0923355410000113,
+                "semantic_index_warm": 0.011106786999988572,
+                "semantic_index_readonly": 1.0102947059999963,
+                "export": 5.038813627999986,
+                "generate": 20.82131106,
+                "compare": 3.7370085219999964
+              },
+              "total_seconds": 32.677683925,
+              "semantic_cache": {
+                "present": true,
+                "entries": 1,
+                "bytes": 424619,
+                "fingerprints": [
+                  "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093"
+                ],
+                "current_fingerprint": "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093",
+                "hit": true,
+                "speedup": 98.35,
+                "cleared": true
+              }
+            }
+          ],
+          "measurements_seconds": {
+            "validate": 0.954428,
+            "semantic_index_cold": 0.988063,
+            "semantic_index_warm": 0.011107,
+            "semantic_index_readonly": 1.010295,
+            "export": 5.038814,
+            "generate": 22.103893,
+            "compare": 3.902413
+          },
+          "total_seconds": 33.789511
+        },
+        {
+          "schema_version": 1,
+          "fixture": "/home/runner/work/_temp/sudoku/Sudoku/Sudoku.mpr",
+          "ruby": "ruby 4.0.5 (2026-05-20 revision 64336ffd0e) +PRISM [x86_64-linux]",
+          "compatibility": {
+            "protocol": "mxrb-pipeline-v1",
+            "fixture": {
+              "name": "Sudoku.mpr",
+              "sha256": "18064ecb47c0804eb876370584105b663d689573534c6a93c58e139de448f68f"
+            },
+            "environment": {
+              "ruby_engine": "ruby",
+              "ruby_version": "4.0.5",
+              "platform": "x86_64-linux",
+              "cpu": "AMD EPYC 9V45 96-Core Processor",
+              "processors": 4
+            },
+            "assets_sha256": "1ac45a3bedefa19e2f04be009dff45f75040d28379e8298acd952a6fb8cac170",
+            "runs": 3
+          },
+          "samples": [
+            {
+              "measurements_seconds": {
+                "validate": 0.7550476579999952,
+                "semantic_index_cold": 0.8910735929999873,
+                "semantic_index_warm": 0.009727583000000095,
+                "semantic_index_readonly": 0.9758934769999996,
+                "export": 5.286481687999981,
+                "generate": 21.175736475000008,
+                "compare": 3.6219657610000127
+              },
+              "total_seconds": 32.71592623499998,
+              "semantic_cache": {
+                "present": true,
+                "entries": 1,
+                "bytes": 424619,
+                "fingerprints": [
+                  "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093"
+                ],
+                "current_fingerprint": "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093",
+                "hit": true,
+                "speedup": 91.6,
+                "cleared": true
+              }
+            },
+            {
+              "measurements_seconds": {
+                "validate": 0.733180826000023,
+                "semantic_index_cold": 0.879353119999962,
+                "semantic_index_warm": 0.008966324999960307,
+                "semantic_index_readonly": 0.8568194020000419,
+                "export": 4.691610350000019,
+                "generate": 20.473790414000007,
+                "compare": 3.6110583450000036
+              },
+              "total_seconds": 31.254778782000017,
+              "semantic_cache": {
+                "present": true,
+                "entries": 1,
+                "bytes": 424619,
+                "fingerprints": [
+                  "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093"
+                ],
+                "current_fingerprint": "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093",
+                "hit": true,
+                "speedup": 98.07,
+                "cleared": true
+              }
+            },
+            {
+              "measurements_seconds": {
+                "validate": 0.7982796269999994,
+                "semantic_index_cold": 0.9801678779999747,
+                "semantic_index_warm": 0.009380474000010963,
+                "semantic_index_readonly": 0.8750165459999835,
+                "export": 4.516406249999989,
+                "generate": 20.842917949000025,
+                "compare": 3.6951875759999666
+              },
+              "total_seconds": 31.71735629999995,
+              "semantic_cache": {
+                "present": true,
+                "entries": 1,
+                "bytes": 424619,
+                "fingerprints": [
+                  "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093"
+                ],
+                "current_fingerprint": "76ff7fd20eb34ac327b6f1a495c597e5588fb4a5e5e553bc849e99ee14bb0093",
+                "hit": true,
+                "speedup": 104.49,
+                "cleared": true
+              }
+            }
+          ],
+          "measurements_seconds": {
+            "validate": 0.755048,
+            "semantic_index_cold": 0.891074,
+            "semantic_index_warm": 0.00938,
+            "semantic_index_readonly": 0.875017,
+            "export": 4.69161,
+            "generate": 20.842918,
+            "compare": 3.621966
+          },
+          "total_seconds": 31.717356
+        }
+      ]
+    }
+  ]
+}

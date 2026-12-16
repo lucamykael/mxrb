@@ -490,6 +490,101 @@
           }
         ]
       }
+    },
+    {
+      "schema_version": 1,
+      "compatibility": {
+        "protocol": "mxrb-pipeline-v1",
+        "fixture": {
+          "name": "Sudoku.mpr",
+          "sha256": "18064ecb47c0804eb876370584105b663d689573534c6a93c58e139de448f68f"
+        },
+        "environment": {
+          "ruby_engine": "ruby",
+          "ruby_version": "4.0.5",
+          "platform": "x86_64-linux",
+          "cpu": "AMD EPYC 9V45 96-Core Processor",
+          "processors": 4
+        },
+        "assets_sha256": "1ac45a3bedefa19e2f04be009dff45f75040d28379e8298acd952a6fb8cac170",
+        "runs": 3
+      },
+      "limits_seconds": {
+        "validate": 1.431642,
+        "semantic_index_cold": 1.482095,
+        "semantic_index_warm": 0.016661,
+        "semantic_index_readonly": 1.515442,
+        "export": 7.558221,
+        "generate": 33.15584,
+        "compare": 5.85362,
+        "total": 50.684266
+      },
+      "calibration": {
+        "reports": 3,
+        "margin": 1.5,
+        "policy": "margin times the largest observed median for each metric",
+        "observed_seconds": {
+          "validate": {
+            "min": 0.755048,
+            "max": 0.954428,
+            "median": 0.758237
+          },
+          "semantic_index_cold": {
+            "min": 0.891074,
+            "max": 0.988063,
+            "median": 0.974372
+          },
+          "semantic_index_warm": {
+            "min": 0.00938,
+            "max": 0.011107,
+            "median": 0.010406
+          },
+          "semantic_index_readonly": {
+            "min": 0.875017,
+            "max": 1.010295,
+            "median": 0.987008
+          },
+          "export": {
+            "min": 4.69161,
+            "max": 5.038814,
+            "median": 4.983548
+          },
+          "generate": {
+            "min": 20.842918,
+            "max": 22.103893,
+            "median": 21.340399
+          },
+          "compare": {
+            "min": 3.621966,
+            "max": 3.902413,
+            "median": 3.865965
+          },
+          "total": {
+            "min": 31.717356,
+            "max": 33.789511,
+            "median": 33.457571
+          }
+        },
+        "source_sha256": [
+          "6128591e9b28f91f48df0f3e5405fb6a245718db6334b566731ca1c50d493fc6",
+          "49fd0b5a5620a549af19fd33b511d3be6117e9548f0ce2b9b9401fb1b251f3d8",
+          "7db19f7b2c759e1995bd53f2b6940a1d643893a9fa5829096e2b5ec4bb208b01"
+        ],
+        "sources": [
+          {
+            "run": "https://github.com/lucamykael/mxrb/actions/runs/49838007520",
+            "artifact": "pipeline-performance",
+            "runner": {
+              "ImageOS": "ubuntu24",
+              "ImageVersion": "20261129.29.1",
+              "RUNNER_OS": "Linux",
+              "RUNNER_ARCH": "X64",
+              "GITHUB_SHA": "cdd727352f9f6a562a0e623ec1d5dd16e99ee278",
+              "GITHUB_RUN_ID": "49838007520"
+            }
+          }
+        ]
+      }
     }
   ]
 }
