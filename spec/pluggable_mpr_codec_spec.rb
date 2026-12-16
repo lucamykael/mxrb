@@ -245,6 +245,39 @@ RSpec.describe Mxrb::Pluggable::MprCodec do
     expect(rebuilt_pointers).to eq(baseline_pointers)
   end
 
+  it 'keeps the stored action of the properties that use none' do
+    column = Mxrb::Pluggable::ObjectType.new([property('caption', 'String')].freeze)
+    _codec, definition, registry = codec_for(
+      property('title', 'String'), property('subtitle', 'String'), property('onClick', 'Action'),
+      property('columns', 'Object', list: true, object_type: column)
+    )
+    codec = Mxrb::Forms::MprCodec.new(pluggable_catalog: registry)
+    build = lambda do |captions, subtitle: nil|
+      Mxrb::Pluggable.widget(definition.id, catalog: registry) do
+        identifier 'grid'
+        properties do
+          title 'Orders'
+          subtitle(subtitle) if subtitle
+          on_click(Mxrb::Forms.no_client_action { disabled_during_execution true })
+          captions.each { |text| columns { caption text } }
+        end
+      end
+    end
+    stored_actions = lambda do |document|
+      values = document.dig('Object', 'Properties').drop(1).map { _1['Value'] }
+      nested = values.flat_map { _1['Objects'].drop(1) }.flat_map { _1['Properties'].drop(1) }.map { _1['Value'] }
+      (values + nested).map { _1['Action'] }
+    end
+    baseline = codec.encode(build.call(['Number']))
+    stored_actions.call(baseline).each { _1['DisabledDuringExecution'] = false }
+
+    rebuilt = codec.encode(build.call(%w[Number Date], subtitle: 'Open'), baseline:)
+
+    # title, subtitle (new), onClick (declared in Ruby), columns, and the two captions
+    expect(stored_actions.call(rebuilt).map { _1['DisabledDuringExecution'] })
+      .to eq([false, true, true, false, false, true])
+  end
+
   it 'preserves absent optional schema fields while encoding edited widget values' do
     registry = Mxrb::Pluggable::Catalog.new
     registry.register(widget_type)

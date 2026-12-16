@@ -35,7 +35,8 @@ module Mxrb
       OBSOLETE_DEFAULT_FIELDS = {
         'DatePicker' => { 'AutoFocus' => false }
       }.freeze
-      private_constant :COLLECTION_MARKERS
+      NULL_IDENTIFIER = '00000000-0000-0000-0000-000000000000'
+      private_constant :COLLECTION_MARKERS, :NULL_IDENTIFIER
 
       def initialize(catalog: Catalog.for('11.12.1'), reference_decoder: nil,
                      reference_encoder: nil, pluggable_catalog: Pluggable::Catalog.default,
@@ -484,7 +485,7 @@ module Mxrb
       def decode_reference(property, value, path:)
         if property.reference == :by_id
           identifier = IO::BsonCodec.extract_id(value)
-          return nil if identifier == '00000000-0000-0000-0000-000000000000'
+          return nil if identifier == NULL_IDENTIFIER
 
           local = @local_decode_references&.fetch(identifier, nil)
           value = local if local
@@ -636,8 +637,8 @@ module Mxrb
         encode_text(value.fetch(:template) || Text.coerce([]))
       end
 
-      def encode_one(_property, value, path:)
-        return nil if value.nil?
+      def encode_one(property, value, path:)
+        return encode_nothing(property) if value.nil?
         return encode_reference(value, path:) if value.is_a?(Reference)
         return value.to_s if value.is_a?(EnumValue)
         return pluggable_codec.encode(value, path:) if value.is_a?(Pluggable::Node)
@@ -653,6 +654,13 @@ module Mxrb
         return value.to_s if value.respond_to?(:to_s) && Node::EXTERNAL_VALUES.value?(value.class)
 
         value
+      end
+
+      # Studio Pro stores a pointer to nothing as the null identifier.
+      def encode_nothing(property)
+        return unless property.reference == :by_id
+
+        BSON::Binary.new(IO::BsonCodec.uuid_to_blob(NULL_IDENTIFIER), :generic)
       end
 
       def encode_attribute_reference(reference)
