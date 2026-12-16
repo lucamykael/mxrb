@@ -519,8 +519,7 @@ module Mxrb
     end
 
     def export_architecture_contracts(project)
-      navigation = @architecture&.fetch(:navigation, nil)
-      navigation ||= project.navigation.to_h unless project.navigation.empty?
+      navigation = current_navigation(project)
       design_system = @architecture&.fetch(:design_system, nil)
       write(
         File.join(@output_dir, 'app', 'navigation', 'navigation.rb'),
@@ -530,6 +529,18 @@ module Mxrb
         File.join(@output_dir, 'app', 'design_system', 'design_system.rb'),
         design_system_source(design_system)
       )
+    end
+
+    # What Ruby declared, unless the stored navigation has changed since. Only
+    # the menu a profile names has no place in the model.
+    def current_navigation(project)
+      declared = @architecture&.fetch(:navigation, nil)
+      return declared if project.navigation.empty?
+      return declared if declared &&
+                         Writer.stored_navigation(project.mendix_version, declared).to_h == project.navigation.to_h
+
+      menus = Array(declared&.fetch(:profiles, nil)).to_h { [_1[:name], _1[:menu]] }
+      { profiles: project.navigation.to_h.fetch(:profiles).map { { menu: menus[_1[:name]] }.merge(_1) } }
     end
 
     def export_module_scaffolding(root)

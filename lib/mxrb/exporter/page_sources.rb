@@ -290,11 +290,13 @@ module Mxrb
                end
         args << "page: #{ruby(item[:page])}" if item[:page]
         args << "microflow: #{ruby(item[:microflow])}" if item[:microflow]
+        args << "nanoflow: #{ruby(item[:nanoflow])}" if item[:nanoflow]
         args << "icon: #{ruby(item[:icon])}" if item[:icon]
+        args.concat(menu_item_options(item))
         children = Array(item[:items])
-        return ["#{pad}item #{args.join(', ')}"] if children.empty?
+        return ["#{pad}#{menu_item_call(args)}"] if children.empty?
 
-        lines = ["#{pad}item #{args.join(', ')} do"]
+        lines = ["#{pad}#{menu_item_call(args)} do"]
         lines.concat(children.flat_map { menu_item_source(_1, indent + 2) })
         lines << "#{pad}end"
       end

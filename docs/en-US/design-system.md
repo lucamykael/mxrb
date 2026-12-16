@@ -59,6 +59,31 @@ MXRB architecture metadata. Editing that file and loading `project.rb`
 rebuilds the native navigation document; unchanged profiles rebuild
 identically.
 
+### Menu item actions
+
+Items of a profile and of a `menu` document open a page (`page:`) or call a
+`microflow:` or `nanoflow:`, with the same options:
+
+```ruby
+item "Orders", page: "Sales.Order_Overview", close_pages: 1, title: { en_US: "Orders" }
+item "Refresh", nanoflow: "Sales.Refresh", progress_bar: "Blocking",
+                progress_message: { en_US: "Please wait" }
+item({ "pt_BR" => "Sair" }, microflow: "Sales.SignOut", disabled_during_execution: true)
+```
+
+- page: `title`, `location` (Mendix 7 and earlier) and `close_pages`, the number
+  of pages to close before opening it;
+- microflow and nanoflow: `progress_bar`, `progress_message` and `confirmation`;
+- microflow only: `form_validations`, `asynchronous` and `use_all_pages`;
+- all of them: `disabled_during_execution`.
+
+What Ruby does not declare keeps the value of the item with the same caption. An
+action Ruby does not describe, such as signing out, is kept too. A caption
+without an English text names its languages in a hash.
+
+The export uses the navigation stored in the model, so a change made in Studio
+Pro after a `generate` appears in the Ruby.
+
 ## Native mobile profiles
 
 A `Navigation$NativeNavigationProfile` is read with `kind: "Native"`. It has

@@ -74,6 +74,12 @@ module Mxrb
       @reusable = {}
     end
 
+    # The navigation a declaration stores in a new model.
+    def self.stored_navigation(version, declaration)
+      writer = new('', { version: })
+      Model::Navigation.new(writer.send(:modern_navigation_doc, {}, declaration))
+    end
+
     def write!
       mpr = nil
       validate_native_output_filename!
@@ -3047,35 +3053,77 @@ module Mxrb
       {
         '$ID' => previous['$ID'] || SecureRandom.uuid,
         '$Type' => previous['$Type'] || 'Menus$MenuItemCollection',
-        'Items' => navigation_array(items, previous['Items']) do |item, prior|
-          navigation_menu_item_doc(item, previous: prior)
-        end
+        'Items' => navigation_menu_items_doc(items, previous['Items'])
       }
+    end
+
+    # An item keeps the stored values of the item with its caption, wherever that
+    # one was, or of the item it renames at the same position.
+    def navigation_menu_items_doc(items, previous)
+      stored = array_items(previous)
+      captions = stored.map { Model::NavigationProfile.menu_item(_1).fetch(:caption) }
+      matches = items.map do |item|
+        index = captions.index(normalize_navigation_caption(item.fetch(:caption)).reject { |_, text| text.empty? })
+        captions[index] = nil if index
+        index
+      end
+      documents = items.each_with_index.map do |item, position|
+        index = matches[position] || (position unless matches.include?(position))
+        navigation_menu_item_doc(item, previous: (stored[index] if index))
+      end
+      IO::BsonCodec.build_array(documents, marker: navigation_array_marker(previous))
     end
 
     def navigation_menu_item_doc(item = nil, previous: nil, **attributes)
       item ||= attributes
       previous ||= {}
-      action = if item[:page]
-                 navigation_page_action_doc(item, previous: previous['Action'])
-               elsif item[:microflow]
-                 navigation_microflow_action_doc(item, previous: previous['Action'])
-               else
-                 prior = previous['Action'] || {}
-                 { '$ID' => prior['$ID'] || SecureRandom.uuid,
-                   '$Type' => prior['$Type'] || 'Forms$NoAction' }
-               end
       # Fields Ruby does not describe, such as the documentation Mendix 5 stores, stay.
       previous.merge(
         '$ID' => previous['$ID'] || SecureRandom.uuid,
         '$Type' => previous['$Type'] || 'Menus$MenuItem',
         'Caption' => translated_text_doc(item.fetch(:caption), previous: previous['Caption']),
-        'Action' => action,
+        'Action' => navigation_action_doc(item, previous: previous['Action']),
         'Icon' => glyph_icon_doc(item[:icon], previous: previous['Icon']),
-        'Items' => navigation_array(item.fetch(:items, []), previous['Items']) do |child, prior|
-          navigation_menu_item_doc(child, previous: prior)
-        end
+        'Items' => navigation_menu_items_doc(item.fetch(:items, []), previous['Items'])
       )
+    end
+
+    NAVIGATION_ACTION_TYPES = {
+      page: 'Forms$FormAction', microflow: 'Forms$MicroflowAction', nanoflow: 'Forms$CallNanoflowClientAction'
+    }.freeze
+
+    def navigation_action_doc(item, previous: nil)
+      kind = NAVIGATION_ACTION_TYPES.keys.find { item[_1] }
+      return navigation_untargeted_action_doc(item, previous:) unless kind
+
+      # The stored values of another kind of action do not belong to this one.
+      previous = nil if previous && ![nil, NAVIGATION_ACTION_TYPES.fetch(kind)].include?(previous['$Type'])
+      send(:"navigation_#{kind}_action_doc", item, previous:)
+    end
+
+    # An item without a target does nothing, or keeps an action Ruby does not
+    # describe, such as signing out.
+    def navigation_untargeted_action_doc(item, previous: nil)
+      stored = Model::NavigationProfile.menu_item('Action' => previous)
+      previous = nil if NAVIGATION_ACTION_TYPES.keys.any? { stored[_1] }
+      document = { '$ID' => SecureRandom.uuid, '$Type' => 'Forms$NoAction' }.merge(previous || {})
+      document['DisabledDuringExecution'] = item[:disabled_during_execution] if item.key?(:disabled_during_execution)
+      document
+    end
+
+    def navigation_nanoflow_action_doc(item, previous: nil)
+      previous ||= {}
+      document = {
+        '$ID' => SecureRandom.uuid, '$Type' => 'Forms$CallNanoflowClientAction', 'ConfirmationInfo' => nil,
+        'DisabledDuringExecution' => false, 'ParameterMappings' => IO::BsonCodec.build_array([], marker: 2),
+        'ProgressBar' => 'None', 'ProgressMessage' => nil
+      }.merge(previous)
+      unless previous['Nanoflow'] == item.fetch(:nanoflow)
+        document['ParameterMappings'] = IO::BsonCodec.build_array([], marker: 2)
+      end
+      document['Nanoflow'] = item.fetch(:nanoflow)
+      document['DisabledDuringExecution'] = item[:disabled_during_execution] if item.key?(:disabled_during_execution)
+      document.merge(navigation_microflow_options(item, previous))
     end
 
     def glyph_icon_doc(icon, previous: nil)
@@ -3107,6 +3155,11 @@ module Mxrb
       document['DisabledDuringExecution'] =
         item.fetch(:disabled_during_execution, previous.fetch('DisabledDuringExecution', false))
       settings = document.fetch('FormSettings')
+      document['NumberOfPagesToClose2'] = (item[:close_pages] || previous['NumberOfPagesToClose2']).to_s
+      if prior['Form'] == item.fetch(:page)
+        preserve_keys(document, previous, %w[PagesForSpecializations])
+        preserve_keys(settings, prior, %w[ParameterMappings])
+      end
       location = item[:location] || prior['Location']
       settings['Location'] = location if location
       if item.key?(:title)
@@ -3123,7 +3176,7 @@ module Mxrb
     end
 
     def navigation_title_doc(translations, previous: nil)
-      return navigation_text_template_doc(translations, previous:) if navigation_major_version >= 11
+      return navigation_text_template_doc(translations, previous:) if modern_page_settings?
 
       translated_text_doc(translations, previous:)
     end
@@ -3364,7 +3417,8 @@ module Mxrb
         )
       end
       mod.fetch(:menus, []).each do |menu|
-        upsert_document(mpr, module_id, existing[menu.fetch(:name)], menu_doc(menu))
+        candidates = existing[menu.fetch(:name)]
+        upsert_document(mpr, module_id, candidates, menu_doc(menu, menu_baseline(mpr, candidates)))
       end
       mod.fetch(:enumerations, []).each do |enum|
         upsert_document(mpr, module_id, existing[enum.fetch(:name)], enumeration_doc(enum))
@@ -5456,7 +5510,11 @@ module Mxrb
       }
     end
 
-    def menu_doc(menu)
+    def menu_baseline(mpr, candidates)
+      Array(candidates).map { mpr.parse_contents(_1) }.find { _1['$Type'] == 'Menus$MenuDocument' }
+    end
+
+    def menu_doc(menu, baseline = nil)
       if menu[:deep_structure].is_a?(Hash)
         return menu[:deep_structure].merge(
           '$ID' => SecureRandom.uuid,
@@ -5472,7 +5530,7 @@ module Mxrb
         'Documentation' => menu.fetch(:documentation, ''),
         'Excluded' => menu.fetch(:excluded, false) == true,
         'ExportLevel' => menu.fetch(:export_level, 'Hidden').to_s,
-        'ItemCollection' => navigation_menu_doc(menu.fetch(:items, [])),
+        'ItemCollection' => navigation_menu_doc(menu.fetch(:items, []), previous: baseline&.fetch('ItemCollection', nil)),
         '__mxrb_unit_id' => unit_id
       }.tap { _1.delete('__mxrb_unit_id') if unit_id.empty? }
     end

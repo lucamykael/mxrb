@@ -29,6 +29,32 @@ MXRB-Architekturmetadaten. Wird diese Datei bearbeitet und `project.rb`
 geladen, entsteht das native Navigationsdokument neu; unveränderte Profile
 werden identisch wiederhergestellt.
 
+### Aktionen der Menüeinträge
+
+Einträge eines Profils und eines `menu`-Dokuments öffnen eine Seite (`page:`)
+oder rufen einen `microflow:` oder `nanoflow:` auf, mit denselben Optionen:
+
+```ruby
+item "Bestellungen", page: "Sales.Order_Overview", close_pages: 1, title: { en_US: "Orders" }
+item "Aktualisieren", nanoflow: "Sales.Refresh", progress_bar: "Blocking",
+                progress_message: { en_US: "Please wait" }
+item({ "pt_BR" => "Sair" }, microflow: "Sales.SignOut", disabled_during_execution: true)
+```
+
+- Seite: `title`, `location` (Mendix 7 und älter) und `close_pages`, die Anzahl
+  der Seiten, die vor dem Öffnen geschlossen werden;
+- Microflow und Nanoflow: `progress_bar`, `progress_message` und `confirmation`;
+- nur Microflow: `form_validations`, `asynchronous` und `use_all_pages`;
+- alle: `disabled_during_execution`.
+
+Was Ruby nicht deklariert, behält den Wert des Eintrags mit derselben
+Beschriftung. Eine Aktion, die Ruby nicht beschreibt, etwa das Abmelden, bleibt
+ebenfalls erhalten. Eine Beschriftung ohne englischen Text nennt ihre Sprachen
+in einem Hash.
+
+Der Export verwendet die im Modell gespeicherte Navigation. Eine Änderung, die
+nach einem `generate` in Studio Pro erfolgt, erscheint daher im Ruby.
+
 ## Native Mobile-Profile
 
 Ein `Navigation$NativeNavigationProfile` wird mit `kind: "Native"` gelesen.
