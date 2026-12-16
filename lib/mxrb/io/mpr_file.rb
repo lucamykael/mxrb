@@ -133,22 +133,17 @@ module Mxrb
 
       # Parse BSON from a raw unit hash.
       def parse_contents(raw_unit)
-        blob = raw_unit['Contents']
-        if (blob.nil? || blob.empty?) && @format_version == :v2
-          staged, bytes = staged_v2_content(raw_unit.fetch('UnitID'))
-          return bytes ? BsonCodec.parse(bytes) : {} if staged
+        return read_contents(raw_unit) unless @contents
 
-          unit_path = MxunitCodec.path_for(contents_dir, raw_unit.fetch('UnitID'))
-          unless File.file?(unit_path)
-            raise IncompletePackageError,
-                  "#{@path}: unit #{raw_unit.fetch('UnitID')} has no contents file #{unit_path}"
-          end
+        @contents[raw_unit.fetch('UnitID')] ||= deep_freeze(read_contents(raw_unit))
+      end
 
-          return MxunitCodec.read(unit_path)
-        end
-        return {} if blob.nil? || blob.empty?
+      # Reads each document once, for work that visits all of them several times. The
+      # documents are frozen because every reader gets the same one.
+      def keep_contents!
+        raise Error, 'only a model opened for reading can keep its contents' unless @readonly
 
-        BsonCodec.parse(blob)
+        @contents = {}
       end
 
       def content_bytes(raw_unit)
@@ -781,6 +776,33 @@ module Mxrb
       end
 
       private
+
+      def read_contents(raw_unit)
+        blob = raw_unit['Contents']
+        if (blob.nil? || blob.empty?) && @format_version == :v2
+          staged, bytes = staged_v2_content(raw_unit.fetch('UnitID'))
+          return bytes ? BsonCodec.parse(bytes) : {} if staged
+
+          unit_path = MxunitCodec.path_for(contents_dir, raw_unit.fetch('UnitID'))
+          unless File.file?(unit_path)
+            raise IncompletePackageError,
+                  "#{@path}: unit #{raw_unit.fetch('UnitID')} has no contents file #{unit_path}"
+          end
+
+          return MxunitCodec.read(unit_path)
+        end
+        return {} if blob.nil? || blob.empty?
+
+        BsonCodec.parse(blob)
+      end
+
+      def deep_freeze(value)
+        case value
+        when Hash then value.each_value { deep_freeze(_1) }
+        when Array then value.each { deep_freeze(_1) }
+        end
+        value.freeze
+      end
 
       def storage_migration_units
         conflict = conflicts_column || "''"

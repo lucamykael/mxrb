@@ -49,6 +49,7 @@ module Mxrb
 
       def snapshot(path)
         Mxrb.open(path) do |project|
+          project.mpr.keep_contents!
           # Only versions whose rebuilds write exactly the fields a project stores are
           # compared with their empty fields; see StoredFields.
           @with_empty_fields = StoredFields.applies_to?(project.mendix_version) if @with_empty_fields.nil?
