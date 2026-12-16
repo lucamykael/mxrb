@@ -104,6 +104,12 @@ An `annotation_flow` cannot name a merge, because Ruby declares none. The export
 links such a note to the step after the merge. The original link stays as long as
 the activities of the flow are not edited.
 
+Editing a flow keeps its diagram. Every step that is still there keeps its identity,
+position, size, caption and colour, also when steps are added, removed or changed
+around it. A new step goes next to the one it follows, and what comes after it moves
+to make room; a step that changed place keeps its caption. A merge that only bent a
+line may go, because Ruby declares no merges.
+
 Services register their completed methods with `flow :microflow, main: :main_line`
 (also `:nanoflow` and `:rule`). The Mendix export uses
 `microflow :Name, plan: Class.new(Mxrb::Dsl::FlowProgram) { ... }`, keeping each

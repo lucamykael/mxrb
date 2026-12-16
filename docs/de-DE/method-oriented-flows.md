@@ -110,6 +110,13 @@ Ein `annotation_flow` kann keinen Merge nennen, weil Ruby keine deklariert. Der
 Export verbindet eine solche Notiz mit dem Schritt nach dem Merge. Die ursprüngliche
 Verbindung bleibt, solange die Aktivitäten des Flows nicht bearbeitet werden.
 
+Beim Bearbeiten eines Flows bleibt sein Diagramm erhalten. Jeder Schritt, der noch
+vorhanden ist, behält Identität, Position, Größe, Beschriftung und Farbe, auch wenn
+Schritte um ihn herum hinzukommen, wegfallen oder sich ändern. Ein neuer Schritt steht
+neben dem, auf den er folgt, und alles danach rückt weiter; ein verschobener Schritt
+behält seine Beschriftung. Ein Merge, der nur eine Linie umlenkt, kann wegfallen, weil
+Ruby keine Merges deklariert.
+
 Services registrieren ihre vollständig definierten Methoden mit
 `flow :microflow, main: :main_line`; `:nanoflow` und `:rule` funktionieren ebenso.
 Der Mendix-Export nutzt

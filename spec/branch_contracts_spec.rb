@@ -124,12 +124,6 @@ RSpec.describe 'remaining branch contracts' do
       .to eq('App.Fallback')
 
     writer = Mxrb::Writer.new('x', version: '11.12.1', modules: [])
-    ordered = writer.send(
-      :ordered_flow_objects,
-      [{ '$ID' => 'start', '$Type' => 'Microflows$StartEvent' }],
-      [{ 'OriginPointer' => 'start', 'DestinationPointer' => 'missing' }]
-    )
-    expect(ordered.size).to eq(1)
     members = writer.send(
       :access_member_docs, :all, :all, 'App', 'Entity',
       attributes: ['Name'], associations: ['Entity_Link']

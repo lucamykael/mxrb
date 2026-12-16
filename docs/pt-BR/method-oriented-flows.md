@@ -188,6 +188,12 @@ Um `annotation_flow` não pode citar um merge, porque o Ruby não declara merges
 exportação liga essa anotação ao passo seguinte ao merge. A ligação original fica
 intacta enquanto as atividades do fluxo não forem editadas.
 
+Editar um flow mantém o diagrama. Cada passo que continua no flow mantém identidade,
+posição, tamanho, legenda e cor, mesmo quando outros passos são adicionados, removidos
+ou alterados em volta dele. Um passo novo fica ao lado do passo que ele segue, e o que
+vem depois se move para abrir espaço; um passo que mudou de lugar mantém a legenda. Um
+merge que só dobrava uma linha pode sumir, porque o Ruby não declara merges.
+
 ## Exportação e compatibilidade
 
 O modo Ruby exporta serviços como o exemplo acima. O modo Mendix usa a mesma API
