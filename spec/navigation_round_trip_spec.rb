@@ -97,10 +97,12 @@ RSpec.describe 'navigation through a project.rb round trip' do
 
     it 'stores a title as each version expects it' do
       modern = menu_item('11.12.1', page: 'A.B', title: {}).dig('Action', 'FormSettings', 'TitleOverride')
+      recent = menu_item('10.24.18', page: 'A.B', title: { 'en_US' => 'T' }).dig('Action', 'FormSettings')
       middle = menu_item('9.6.1', page: 'A.B', title: { 'en_US' => 'T' }).dig('Action', 'FormSettings')
       legacy = menu_item('7.5.0', page: 'A.B', title: { 'en_US' => 'T' }).dig('Action', 'FormSettings')
 
       expect(modern).to include('$Type' => 'Microflows$TextTemplate')
+      expect(recent.dig('TitleOverride', 'Text', 'Items', 1)).to include('LanguageCode' => 'en_US', 'Text' => 'T')
       expect(middle.dig('TitleOverride', '$Type')).to eq('Texts$Text')
       expect(legacy.dig('FormTitle', '$Type')).to eq('Texts$Text')
       expect(legacy).not_to include('TitleOverride')
@@ -285,6 +287,141 @@ RSpec.describe 'navigation through a project.rb round trip' do
       property = Mxrb::Forms::Catalog.for('11.12.1').fetch_type('GridSortItem').fetch_property('sortDirection')
 
       expect(Mxrb::Forms::StorageNaming.candidates(property)).to eq(%w[SortOrder])
+    end
+  end
+
+  describe 'the actions of menu items' do
+    let(:targets) do
+      proc do
+        page(:Home) { title 'Home' }
+        page(:Other) { title 'Other' }
+        microflow(:Run) { end_flow }
+        nanoflow(:Show) { end_flow }
+        nanoflow(:Hide) { end_flow }
+      end
+    end
+
+    def build(path, targets, &items)
+      Mxrb.define(path) do
+        mendix_version '11.12.1'
+        self.module(:App, &targets)
+        self.module(:App) { menu(:Main, &items) }
+        navigation { profile(:Responsive, kind: 'Responsive', home_page: 'App.Home', &items) }
+      end
+      path
+    end
+
+    let(:items) do
+      proc do
+        item 'Show', nanoflow: 'App.Show', disabled_during_execution: true, progress_bar: 'Blocking',
+                     progress_message: { 'en_US' => 'Wait' }
+        item 'Home', page: 'App.Home', close_pages: 2, disabled_during_execution: true, title: { 'en_US' => 'T' }
+        item({ 'pt_BR' => 'Rodar' }, microflow: 'App.Run')
+        item('More', disabled_during_execution: true) { item 'Nested', nanoflow: 'App.Hide' }
+        item 'Leave'
+      end
+    end
+
+    def stored_items(path)
+      Mxrb.open(path) do |project|
+        documents = project.all_units.map { project.parse_bson(_1) }
+        menu = documents.find { _1['$Type'] == 'Menus$MenuDocument' }['ItemCollection']
+        navigation = documents.find { _1['$Type'] == 'Navigation$NavigationDocument' }
+        [menu, navigation.fetch('Profiles').grep(Hash).first.fetch('Menu')].map { _1.fetch('Items').grep(Hash) }
+      end
+    end
+
+    def rebuild(source, directory)
+      root = File.join(directory, 'ruby')
+      Mxrb::Exporter.new(source, root).export!
+      Dir.glob(File.join(root, '**', '{main,navigation}.rb')).each do |file|
+        File.write(file, yield(File.read(file))) if block_given?
+      end
+      rebuilt = File.join(directory, 'Rebuilt.mpr')
+      stub_const('ENV', ENV.to_h.merge('MXRB_OUTPUT_PATH' => rebuilt))
+      load File.join(root, 'project.rb')
+      rebuilt
+    end
+
+    it 'rebuilds every action as it was stored' do
+      Dir.mktmpdir('mxrb-menu-') do |directory|
+        source = build(File.join(directory, 'Source.mpr'), targets, &items)
+        # An action Ruby does not describe, and the mappings of a nanoflow.
+        Mxrb.open(source, readonly: false) do |project|
+          project.all_units.each do |unit|
+            document = project.parse_bson(unit)
+            menu = document['ItemCollection'] || document['Profiles']&.grep(Hash)&.first&.fetch('Menu')
+            next unless menu
+
+            stored = menu.fetch('Items').grep(Hash)
+            stored.first['Action']['ParameterMappings'] = [2, { '$ID' => SecureRandom.uuid, 'Argument' => '1' }]
+            stored.last['Action'] = { '$ID' => SecureRandom.uuid, '$Type' => 'Forms$SignOutClientAction' } if
+              document['Profiles']
+            project.mpr.update_unit(unit.fetch('UnitID'), document)
+          end
+        end
+
+        rebuilt = rebuild(source, directory)
+
+        expect(stored_items(rebuilt)).to eq(stored_items(source))
+        expect(Mxrb.compare(source, rebuilt)).to be_identical
+      end
+    end
+
+    it 'applies edits of one item and leaves the others alone' do
+      Dir.mktmpdir('mxrb-menu-') do |directory|
+        source = build(File.join(directory, 'Source.mpr'), targets, &items)
+        rebuilt = rebuild(source, directory) do |text|
+          text.gsub('nanoflow: "App.Show"', 'nanoflow: "App.Hide"')
+              .sub(/^( *)item "Show"/, "\\1item \"New\"\n\\1item \"Show\"")
+              .sub('microflow: "App.Run"', 'page: "App.Other"')
+        end
+
+        stored_items(rebuilt).zip(stored_items(source)).each do |after, before|
+          expect(after.map { _1.dig('Action', '$Type').split('$').last })
+            .to eq(%w[NoAction CallNanoflowClientAction FormAction FormAction NoAction NoAction])
+          expect(after[1].fetch('Action')).to eq(before[0].fetch('Action').merge('Nanoflow' => 'App.Hide'))
+          expect(after[2]).to eq(before[1])
+          expect(after[3].dig('Action', 'FormSettings', 'Form')).to eq('App.Other')
+          expect(after.last(2)).to eq(before.last(2))
+        end
+      end
+    end
+
+    it 'exports the navigation as it is stored now, with the menu only Ruby names' do
+      Dir.mktmpdir('mxrb-menu-') do |directory|
+        path = File.join(directory, 'Source.mpr')
+        Mxrb.define(path) do
+          mendix_version '11.12.1'
+          self.module(:App) { page(:Home) { title 'Home' } }
+          navigation do
+            profile(:Responsive, kind: 'Responsive', home_page: 'App.Home', menu: 'App.Main') do
+              item 'Home', page: 'App.Home'
+            end
+          end
+        end
+        Mxrb.open(path, readonly: false) do |project|
+          unit = project.all_units.find { project.parse_bson(_1)['$Type'] == 'Navigation$NavigationDocument' }
+          document = project.parse_bson(unit)
+          profile = document.fetch('Profiles').grep(Hash).first
+          profile['HomePage']['Page'] = 'App.Changed'
+          profile['Menu']['Items'].grep(Hash).first['Action']['FormSettings']['Form'] = 'App.Moved'
+          project.mpr.update_unit(unit.fetch('UnitID'), document)
+        end
+
+        Mxrb::Exporter.new(path, File.join(directory, 'ruby')).export!
+
+        expect(File.read(File.join(directory, 'ruby', 'app', 'navigation', 'navigation.rb')))
+          .to include('home_page: "App.Changed"', 'menu: "App.Main"', 'item "Home", page: "App.Moved"')
+      end
+    end
+
+    it 'does nothing when an item loses its target and keeps an action Ruby does not describe' do
+      page = { '$Type' => 'Forms$FormAction', 'FormSettings' => { 'Form' => 'App.Home' } }
+      other = { '$ID' => 'kept', '$Type' => 'Forms$SignOutClientAction', 'DisabledDuringExecution' => true }
+
+      expect(menu_item('11.12.1', previous: { 'Action' => page }).dig('Action', '$Type')).to eq('Forms$NoAction')
+      expect(menu_item('11.12.1', previous: { 'Action' => other }).fetch('Action')).to eq(other)
     end
   end
 end

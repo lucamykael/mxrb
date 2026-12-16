@@ -425,9 +425,9 @@ module Mxrb
         BSON::Binary.new(Base64.strict_decode64(base64), subtype.to_sym)
       end
 
-      def item(caption, page: nil, microflow: nil, icon: nil, translations: {}, &block)
+      def item(caption, page: nil, microflow: nil, nanoflow: nil, icon: nil, translations: {}, **action, &block)
         child = NavigationMenuItemBuilder.new(
-          caption, page:, microflow:, icon:, translations:
+          caption, page:, microflow:, nanoflow:, icon:, translations:, **action
         )
         child.instance_eval(&block) if block
         @items << child.to_h

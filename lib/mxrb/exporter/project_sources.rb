@@ -333,22 +333,32 @@ module Mxrb
 
       def navigation_item_source(item, indent)
         pad = ' ' * indent
-        caption = item.fetch(:caption)
-        primary = caption['en_US'] || caption[:en_US] || caption.values.first || ''
-        translations = caption.reject { |locale, _| locale.to_s == 'en_US' }
-        args = [ruby(primary)]
+        caption = item.fetch(:caption).transform_keys(&:to_s)
+        translations = caption.except('en_US')
+        # A caption without an English text names its languages itself.
+        args = [ruby(caption['en_US'] || (translations.empty? ? '' : translations))]
+        translations = {} unless caption.key?('en_US')
         args << "page: #{ruby(item[:page])}" if item[:page]
         args << "microflow: #{ruby(item[:microflow])}" if item[:microflow]
+        args << "nanoflow: #{ruby(item[:nanoflow])}" if item[:nanoflow]
         args << "icon: #{ruby(item[:icon])}" if item[:icon]
         args << "translations: #{ruby(translations)}" unless translations.empty?
-        action = item.slice(*Dsl::NavigationMenuItemBuilder::ACTION_OPTIONS)
-        args.concat(action.map { |key, value| "#{key}: #{ruby(value)}" })
+        args.concat(menu_item_options(item))
         children = item.fetch(:items, [])
-        return ["#{pad}item #{args.join(', ')}"] if children.empty?
+        return ["#{pad}#{menu_item_call(args)}"] if children.empty?
 
-        ["#{pad}item #{args.join(', ')} do",
+        ["#{pad}#{menu_item_call(args)} do",
          *children.flat_map { navigation_item_source(_1, indent + 2) },
          "#{pad}end"]
+      end
+
+      # Without parentheses Ruby reads a leading hash as a block.
+      def menu_item_call(args)
+        args.first.start_with?('{') ? "item(#{args.join(', ')})" : "item #{args.join(', ')}"
+      end
+
+      def menu_item_options(item)
+        item.slice(*Dsl::NavigationMenuItemBuilder::ACTION_OPTIONS).map { |key, value| "#{key}: #{ruby(value)}" }
       end
     end
   end

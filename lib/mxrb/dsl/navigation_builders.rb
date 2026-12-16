@@ -87,9 +87,9 @@ module Mxrb
         }.compact
       end
 
-      def item(caption, page: nil, microflow: nil, icon: nil, translations: {}, **action, &block)
+      def item(caption, page: nil, microflow: nil, nanoflow: nil, icon: nil, translations: {}, **action, &block)
         builder = NavigationMenuItemBuilder.new(
-          caption, page:, microflow:, icon:, translations:, **action
+          caption, page:, microflow:, nanoflow:, icon:, translations:, **action
         )
         builder.instance_eval(&block) if block
         @items << builder.to_h
@@ -150,10 +150,10 @@ module Mxrb
     class NavigationMenuItemBuilder
       ACTION_OPTIONS = %i[
         location title disabled_during_execution form_validations progress_bar progress_message
-        asynchronous use_all_pages confirmation
+        asynchronous use_all_pages confirmation close_pages
       ].freeze
 
-      def initialize(caption, page: nil, microflow: nil, icon: nil, translations: {}, **action)
+      def initialize(caption, page: nil, microflow: nil, nanoflow: nil, icon: nil, translations: {}, **action)
         unknown = action.keys - ACTION_OPTIONS
         raise ArgumentError, "unknown navigation item option #{unknown.first.inspect}" unless unknown.empty?
 
@@ -162,19 +162,20 @@ module Mxrb
         @caption.merge!(translations.to_h.transform_keys(&:to_s).transform_values(&:to_s))
         @page = page&.to_s
         @microflow = microflow&.to_s
+        @nanoflow = nanoflow&.to_s
         @icon = icon
         @items = []
       end
 
-      def item(caption, page: nil, microflow: nil, icon: nil, translations: {}, **action, &block)
-        child = self.class.new(caption, page:, microflow:, icon:, translations:, **action)
+      def item(caption, page: nil, microflow: nil, nanoflow: nil, icon: nil, translations: {}, **action, &block)
+        child = self.class.new(caption, page:, microflow:, nanoflow:, icon:, translations:, **action)
         child.instance_eval(&block) if block
         @items << child.to_h
       end
 
       def to_h
         {
-          caption: @caption, page: @page, microflow: @microflow,
+          caption: @caption, page: @page, microflow: @microflow, nanoflow: @nanoflow,
           icon: @icon, items: @items, **@action
         }
       end

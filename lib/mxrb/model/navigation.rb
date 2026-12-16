@@ -100,12 +100,15 @@ module Mxrb
 
       def action_target(action)
         { page: reference(action.dig('FormSettings', 'Form')),
-          microflow: reference(action.dig('MicroflowSettings', 'Microflow')) }
+          microflow: reference(action.dig('MicroflowSettings', 'Microflow')),
+          nanoflow: reference(action['Nanoflow']) }
       end
 
       def action_options(action)
         options = action['DisabledDuringExecution'] == true ? { disabled_during_execution: true } : {}
-        options.merge(page_options(action['FormSettings'])).merge(microflow_options(action['MicroflowSettings']))
+        options[:close_pages] = action['NumberOfPagesToClose2'].to_i unless action['NumberOfPagesToClose2'].to_s.empty?
+        settings = action['$Type'] == 'Forms$CallNanoflowClientAction' ? action : action['MicroflowSettings']
+        options.merge(page_options(action['FormSettings'])).merge(microflow_options(settings))
       end
 
       def page_options(settings)
@@ -140,6 +143,9 @@ module Mxrb
       include OfflineEntityConfigs
       include NavigationIcon
       include NavigationItemAction
+
+      # Reads one stored menu item, of a profile or of a menu document.
+      def self.menu_item(document) = new({}).send(:navigation_item, document)
 
       attr_reader :raw_document
 

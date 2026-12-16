@@ -5,7 +5,9 @@ require_relative 'unit'
 module Mxrb
   module Model
     class Menu < Unit
-      SUPPORTED_ACTIONS = %w[Forms$NoAction Forms$FormAction Forms$MicroflowAction].freeze
+      SUPPORTED_ACTIONS = %w[
+        Forms$NoAction Forms$FormAction Forms$MicroflowAction Forms$CallNanoflowClientAction
+      ].freeze
 
       attr_reader :name, :items, :raw_document, :documentation, :export_level
 
@@ -31,12 +33,10 @@ module Mxrb
 
       def menu_item(doc)
         caption, translations, locale = extract_text(doc['Caption'])
-        action = doc['Action'].is_a?(Hash) ? doc['Action'] : {}
         {
           name: doc['Name'],
           caption:, caption_translations: translations, caption_locale: locale,
-          page: action.dig('FormSettings', 'Form'),
-          microflow: action.dig('MicroflowSettings', 'Microflow'),
+          **NavigationProfile.menu_item(doc).except(:caption, :icon, :items),
           icon: menu_icon(doc['Icon']),
           items: parse_array(doc['Items']).map { menu_item(_1) }
         }.compact

@@ -2527,7 +2527,7 @@ RSpec.describe 'MXRB defensive and compatibility paths' do
         :menu_item_source,
         { caption: 'Início', caption_locale: 'pt_BR',
           caption_translations: { 'pt_BR' => 'Início' } }, 2
-      ).first).to eq('  item {"pt_BR" => "Início"}')
+      ).first).to eq('  item({"pt_BR" => "Início"})')
 
       menu = double(
         id: 'menu', name: 'Menu', items: [{ caption: 'Item' }],
