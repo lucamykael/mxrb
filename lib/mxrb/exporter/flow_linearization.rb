@@ -539,6 +539,7 @@ module Mxrb
         activity.dig('Action', 'ErrorHandlingType') == 'Custom' ? 'rescue_all(rollback: true) do' : 'rescue_all do'
       end
 
+      # Writes the steps from cursor up to stop_at, and returns whether the path gets there.
       def linearize_flow(cursor, fwd, err, by_id, graph_flows, seen, lines, indent, stop_at,
                          endpoint_refs = {}, emitted_refs = {})
         while cursor && cursor != stop_at
@@ -571,7 +572,7 @@ module Mxrb
               # and the error path is the one that continues there.
               rescue_seen = seen.dup
               rest = []
-              linearize_flow(
+              reached = linearize_flow(
                 next_id, fwd, err, by_id, graph_flows, seen, rest, indent, stop_at, endpoint_refs, emitted_refs
               )
               rescue_lines = []
@@ -583,7 +584,7 @@ module Mxrb
               lines.concat(rescue_lines)
               lines << "#{' ' * indent}end"
               lines.concat(rest)
-              break
+              return reached
             end
             cursor = next_id
 
@@ -592,19 +593,20 @@ module Mxrb
             nexts = fwd[cursor] || []
             merge_id = find_common_merge_node(nexts.map { _1[:to] }, fwd, by_id)
             lines.concat(decision_declaration_lines(condition_doc, indent))
-            nexts.each do |edge|
+            continues = nexts.map do |edge|
               branch_lines = []
-              linearize_flow(
+              reached = linearize_flow(
                 edge[:to], fwd, err, by_id, graph_flows, seen.dup,
                 branch_lines, indent + 4, merge_id, endpoint_refs, emitted_refs
               )
               lines << "#{' ' * (indent + 2)}on(#{ruby(edge[:case_val])}) do"
               lines.concat(branch_lines)
               lines << "#{' ' * (indent + 2)}end"
+              reached
             end
             lines << "#{' ' * indent}end"
             append_flow_node_reference(lines, obj, indent, endpoint_refs, emitted_refs)
-            cursor = merge_id
+            cursor = (merge_id if continues.any?)
 
           when 'Microflows$ExclusiveMerge'
             if (reference = join_arrival(cursor))
@@ -617,9 +619,9 @@ module Mxrb
             nexts = fwd[cursor] || []
             merge_id = find_common_merge_node(nexts.map { _1[:to] }, fwd, by_id)
             lines << "#{' ' * indent}type_decision :#{obj['SplitVariableName']} do"
-            nexts.each do |edge|
+            continues = nexts.map do |edge|
               branch_lines = []
-              linearize_flow(
+              reached = linearize_flow(
                 edge[:to], fwd, err, by_id, graph_flows, seen.dup,
                 branch_lines, indent + 4, merge_id, endpoint_refs, emitted_refs
               )
@@ -630,10 +632,11 @@ module Mxrb
                        end
               lines.concat(branch_lines)
               lines << "#{' ' * (indent + 2)}end"
+              reached
             end
             lines << "#{' ' * indent}end"
             append_flow_node_reference(lines, obj, indent, endpoint_refs, emitted_refs)
-            cursor = merge_id
+            cursor = (merge_id if continues.any?)
 
           when 'Microflows$LoopedActivity'
             loop_src = loop_source(obj)
@@ -696,6 +699,7 @@ module Mxrb
             cursor = (fwd[cursor] || []).first&.dig(:to)
           end
         end
+        !cursor.nil? && cursor == stop_at
       end
 
       def append_flow_node_reference(lines, object, indent, endpoint_refs, emitted_refs)
