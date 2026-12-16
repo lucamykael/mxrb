@@ -404,6 +404,32 @@ module Mxrb
         replacements = {}
         restore_schema_fields!(document.fetch('Type'), baseline.fetch('Type'), replacements)
         rewrite_type_pointers!(document.fetch('Object'), replacements)
+        restore_unused_actions!(document['Object'], baseline['Object'], property_kinds(baseline.fetch('Type')))
+      end
+
+      # Every widget value stores an action, which Ruby declares only for the properties
+      # that use one. The others keep the action they had.
+      def restore_unused_actions!(object, baseline, kinds)
+        previous = array_items(baseline['Properties']).to_h { [storage_id(_1['TypePointer']), _1['Value']] }
+        array_items(object['Properties']).each do |property|
+          id = storage_id(property['TypePointer'])
+          value = property['Value']
+          stored = previous.fetch(id, {})
+          value['Action'] = stored['Action'].dup if stored['Action'] && kinds[id] != 'Action'
+          array_items(value['Objects']).zip(array_items(stored['Objects'])).each do |item, old|
+            restore_unused_actions!(item, old, kinds) if old
+          end
+        end
+      end
+
+      def property_kinds(value, kinds = {})
+        case value
+        when Hash
+          kinds[storage_id(value['$ID'])] = value.dig('ValueType', 'Type') if value.key?('ValueType')
+          value.each_value { property_kinds(_1, kinds) }
+        when Array then value.each { property_kinds(_1, kinds) }
+        end
+        kinds
       end
 
       def restore_schema_fields!(generated, baseline, replacements)
