@@ -80,6 +80,12 @@ module Mxrb
       Model::Navigation.new(writer.send(:modern_navigation_doc, {}, declaration))
     end
 
+    # The page a definition stores in a new model.
+    def self.stored_page(definition, page, module_name)
+      document = new('', definition).send(:page_doc, page, module_name)
+      Model::Page.allocate.tap { _1.decode(document) }
+    end
+
     def write!
       mpr = nil
       validate_native_output_filename!
