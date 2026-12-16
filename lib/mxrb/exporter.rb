@@ -89,6 +89,7 @@ module Mxrb
           File.join(@output_dir, '.mxrb', 'native_fragments')
         )
         Mxrb.open(@mpr_path) do |project|
+          project.mpr.keep_contents!
           @architecture = project.architecture_definition
           units = project.all_units
           modules = project.modules

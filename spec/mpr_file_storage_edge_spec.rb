@@ -23,6 +23,33 @@ RSpec.describe Mxrb::IO::MprFile do # rubocop:disable Metrics/BlockLength
     end
   end
 
+  it 'reads each document once and frozen when a reader keeps the contents' do
+    Dir.mktmpdir('mxrb-kept-contents-') do |directory|
+      path = File.join(directory, 'Storage.mpr')
+      Mxrb.define(path) do
+        mendix_version '11.12.1'
+        self.module(:App) { entity(:Item) { string(:Name) && index(:Name) } }
+      end
+      mpr = described_class.open(path, readonly: true)
+      unit = mpr.all_units.find { mpr.parse_contents(_1)['$Type'] == 'DomainModels$DomainModel' }
+      expect(mpr.parse_contents(unit)).not_to equal(mpr.parse_contents(unit))
+
+      mpr.keep_contents!
+      document = mpr.parse_contents(unit)
+
+      expect(mpr.parse_contents(mpr.unit(unit.fetch('UnitID')))).to equal(document)
+      expect { document['Entities'].last['Name'] << 'Changed' }.to raise_error(FrozenError)
+      entity = Mxrb::Model::DomainModel.new(unit, mpr).entities.first
+      expect(entity.indexes.first['Attributes'].last['Attribute']).to eq('Name')
+      mpr.close
+
+      mpr = described_class.open(path)
+      expect { mpr.keep_contents! }.to raise_error(Mxrb::Error, /only a model opened for reading/)
+    ensure
+      mpr&.close
+    end
+  end
+
   it 'rejects missing backups, stale journals, readonly recovery, and malformed manifests' do
     Dir.mktmpdir('mxrb-storage-errors-') do |directory|
       path = File.join(directory, 'Storage.mpr')

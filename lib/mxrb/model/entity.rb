@@ -121,16 +121,18 @@ module Mxrb
 
       def self.normalize_indexes(indexes, attributes, qualified_name)
         names_by_id = attributes.to_h { [_1.id, _1.name] }
-        indexes.each do |index|
-          members = IO::BsonCodec.parse_array(index['Attributes'])[:items]
-          members.each do |member|
-            next if member['Attribute'] || member['attribute']
-
-            id = IO::BsonCodec.extract_id(member['AttributePointer'])
-            name = names_by_id[id]
-            member['Attribute'] = [qualified_name, name].compact.join('.') if name
-          end
+        indexes.map do |index|
+          stored = IO::BsonCodec.parse_array(index['Attributes'])
+          members = stored[:items].map { with_attribute_name(_1, names_by_id, qualified_name) }
+          index.merge('Attributes' => IO::BsonCodec.build_array(members, marker: stored[:marker]))
         end
+      end
+
+      def self.with_attribute_name(member, names_by_id, qualified_name)
+        return member if member['Attribute'] || member['attribute']
+
+        name = names_by_id[IO::BsonCodec.extract_id(member['AttributePointer'])]
+        name ? member.merge('Attribute' => [qualified_name, name].compact.join('.')) : member
       end
 
       def self.parse_system_members(generalization)
