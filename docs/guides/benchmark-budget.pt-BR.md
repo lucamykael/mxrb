@@ -75,7 +75,7 @@ etapa e para o total. Essa margem é explícita e deve ser revisada à luz da
 variação observada entre execuções do runner.
 
 O [catálogo de CI](../benchmarks/sudoku-ci.json), schema 2, contém budgets
-schema 1 para as cinco classes de CPU medidas no
+schema 1 para seis classes de CPU, medidas a partir do
 [run de calibração](https://github.com/lucamykael/mxrb/actions/runs/44335031203):
 
 | CPU (4 processadores) | Limite total |
@@ -85,12 +85,15 @@ schema 1 para as cinco classes de CPU medidas no
 | Intel Xeon Platinum 8370C | 64,589352 s |
 | AMD EPYC 9V74 | 61,075613 s |
 | Intel Xeon Platinum 8573C | 51,540696 s |
+| AMD EPYC 9V45 | 50,684266 s |
 
 Cada classe foi medida em pelo menos três relatórios independentes de três amostras.
 O segundo [run de calibração](https://github.com/lucamykael/mxrb/actions/runs/44336874281)
 acrescentou duas classes e repetiu Xeon 6975P-C, cujo limite permaneceu igual.
 As [54 amostras e imagens dos runners](../evidence/benchmark-ci-2026-11-18.json)
-ficam versionadas. O gate exige exatamente uma identidade compatível; CPU,
+ficam versionadas. O EPYC 9V45 entrou em 16 de dezembro, medido na main por outro
+[run](https://github.com/lucamykael/mxrb/actions/runs/49838007520), com as
+[nove amostras](../evidence/benchmark-ci-2026-12-16.json). O gate exige exatamente uma identidade compatível; CPU,
 Ruby ou assets desconhecidos, entradas ambíguas e arquivo ausente falham antes
 da medição. Não há fallback entre CPUs nem atualização automática de limites.
 
