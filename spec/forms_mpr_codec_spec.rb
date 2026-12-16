@@ -246,6 +246,18 @@ RSpec.describe Mxrb::Forms::MprCodec do # rubocop:disable Metrics/BlockLength
     expect(rebuilt.fetch('DefaultPagePointer')).not_to eq(encoded.fetch('DefaultPagePointer'))
   end
 
+  it 'stores a pointer to nothing as the null identifier' do
+    tabs = Mxrb::Forms.tab_container do
+      name 'details'
+      default_page nil
+    end
+
+    pointer = codec.encode(tabs).fetch('DefaultPagePointer')
+
+    expect(Mxrb::IO::BsonCodec.extract_id(pointer)).to eq('00000000-0000-0000-0000-000000000000')
+    expect(codec.decode(codec.encode(tabs)).default_page).to be_nil
+  end
+
   it 'preserves nested storage identities and rewrites by-id pointers against a baseline' do
     tabs = Mxrb::Forms.tab_container do
       name 'details'
