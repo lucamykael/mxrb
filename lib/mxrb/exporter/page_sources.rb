@@ -39,7 +39,7 @@ module Mxrb
             symbol(_1)
           end.join(', ')}"
         end
-        widgets = metadata ? metadata.fetch(:widgets, []) : page.widgets
+        widgets = metadata&.fetch(:widgets, nil) || page.widgets
         source = metadata&.dig(:data_source) || page.data_source
         if source && %i[microflow nanoflow].include?(source.fetch(:kind).to_sym)
           body << "  data_source #{source.fetch(:kind)}: #{reference(source.fetch(:name))}"

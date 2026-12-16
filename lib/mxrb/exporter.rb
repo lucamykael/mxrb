@@ -674,7 +674,7 @@ module Mxrb
         relative = File.join('pages', files.fetch(page.id))
         metadata = artifact_metadata(
           mod.name, :page, page.name,
-          architecture&.fetch(:pages, [])&.find { _1[:name] == page.name }
+          current_page(mod, page, architecture&.fetch(:pages, [])&.find { _1[:name] == page.name })
         )
         write(
           File.join(presentation, relative),
@@ -683,6 +683,18 @@ module Mxrb
         paths << relative
       end
       append_to_aggregator(File.join(presentation, 'presentation.rb'), paths)
+    end
+
+    # What Ruby declared about a page, without the widgets when the stored page
+    # no longer has them as declared.
+    def current_page(mod, page, declared)
+      return declared if declared.nil? || @typed_pages.key?(page.id)
+
+      definition = @architecture.merge(version: mod.mpr.mendix_version)
+      written = Writer.stored_page(definition, declared, mod.name)
+      return declared if written.widgets == page.widgets && written.data_source == page.data_source
+
+      declared.except(:widgets, :events, :data_source)
     end
 
     def export_infrastructure_documents(root, mod)
